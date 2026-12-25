@@ -1,0 +1,63 @@
+# Requests for scoring the planner. The first 40 were used to improve it.
+# Run with: .build/debug/Nudge --score Tests/requests.txt
+What's 340 minus 75? => Open Calculator | Press Escape | Type “340-75=”
+Take 19 off 86 => Open Calculator | Press Escape | Type “86-19=”
+Seven bags with 15 sweets each, how many is that? => Open Calculator | Press Escape | Type “7*15=”
+How much is a quarter of 260? => Open Calculator | Press Escape | Type “260/4=” || Open Calculator | Press Escape | Type “260*0.25=”
+Split 90 pounds between 4 people => Open Calculator | Press Escape | Type “90/4=”
+What's 3.75 times 8, no sorry, times 6 => Open Calculator | Press Escape | Type “3.75*6=”
+Open Music => Open Music
+No not Safari, open Photos => Open Photos
+Open Preview then open Maps => Open Preview | Open Maps
+Um, make a note in Notes saying dentist on Tuesday at 3 => Open Notes | Click New Note | Type “Dentist on Tuesday at 3”
+Remind me to charge the drill => Open Reminders | Click New Reminder | Type “Charge the drill”
+Search for how to fix a squeaky door => Search the web for “how to fix a squeaky door”
+Look up the weather in Leeds => Search the web for “the weather in Leeds” || Search the web for “weather in Leeds”
+Click cancel => Click Cancel
+Press the blue continue button => Click Continue || Click Blue Continue || Click Blue Continue Button || Click Continue Button
+Write good morning everyone => Type “Good morning everyone”
+Put Leeds in the city field => Type “Leeds” in City
+Go back up the page => Press Page Up
+Undo => Press ⌘Z
+Text Priya that dinner is at seven => Open Messages | Click New Message | Type “Priya” | Press Return | Type “Dinner is at seven” | Press Return
+What's 88 plus 47? => Open Calculator | Press Escape | Type “88+47=”
+Knock 12.5 off 200 => Open Calculator | Press Escape | Type “200-12.5=”
+If I sell 6 sets at 35 pounds each how much do I get? => Open Calculator | Press Escape | Type “6*35=”
+What's fifteen percent of 60? => Open Calculator | Press Escape | Type “60*0.15=” || Open Calculator | Press Escape | Type “0.15*60=” || Open Calculator | Press Escape | Type “15/100*60=”
+Open Podcasts, actually no, open Books => Open Books
+Uh open the App Store => Open App Store || Open the App Store
+New note in Notes, parts still missing from the castle => Open Notes | Click New Note | Type “Parts still missing from the castle”
+Remind me to post the parcel tomorrow => Open Reminders | Click New Reminder | Type “Post the parcel tomorrow”
+Google the best way to learn physics => Search the web for “the best way to learn physics” || Search the web for “best way to learn physics”
+Hit the done button => Click Done
+Type thanks for getting back to me => Type “Thanks for getting back to me”
+Enter Birmingham in the location box => Type “Birmingham” in Location
+Put Ali in first name and Khan in last name => Type “Ali” in First name | Type “Khan” in Last name
+Scroll down => Press Page Down
+Save this => Press ⌘S || Click Save
+Open Notes and click new folder => Open Notes | Click New Folder
+Close this window => Press ⌘W
+Make it italic => Press ⌘I
+Message Dad saying I've left the gym => Open Messages | Click New Message | Type “Dad” | Press Return | Type “I've left the gym” | Press Return
+Go to Safari and open a new tab => Open Safari | Click New Tab
+# Written afterwards. It got 17 of these 20 right first time.
+What's 412 plus 88? => Open Calculator | Press Escape | Type “412+88=”
+Take 3.6 away from 20 => Open Calculator | Press Escape | Type “20-3.6=”
+There are 28 students in each of 5 classes, how many altogether? => Open Calculator | Press Escape | Type “28*5=” || Open Calculator | Press Escape | Type “5*28=”
+What's a fifth of 45? => Open Calculator | Press Escape | Type “45/5=” || Open Calculator | Press Escape | Type “45*0.2=” || Open Calculator | Press Escape | Type “1/5*45=”
+Can you open System Information? => Open System Information
+Open Freeform, sorry, I meant open Stickies => Open Stickies
+In Notes make a new note that says bring boots on Friday => Open Notes | Click New Note | Type “Bring boots on Friday”
+Remind me to hand in the physics homework => Open Reminders | Click New Reminder | Type “Hand in the physics homework”
+Text Sam I'm running ten minutes late => Open Messages | Click New Message | Type “Sam” | Press Return | Type “I'm running ten minutes late” | Press Return
+Look up train times to Coventry => Search the web for “train times to Coventry”
+Click on settings then general => Click Settings | Click General
+Type hello world and press return => Type “Hello world” | Press Return
+Put 27 in the age box => Type “27” in Age
+Put red in colour, no, blue => Type “blue” in Colour
+Go to the bottom of the page => Press ⌘Down
+Copy that => Press ⌘C
+Open TextEdit and write see you at the gym => Open TextEdit | Type “See you at the gym”
+Open Safari and search for part exchange laptops => Open Safari | Search the web for “part exchange laptops”
+Close the tab => Press ⌘W
+Select everything and make it bold => Press ⌘A | Press ⌘B

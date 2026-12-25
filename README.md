@@ -1,0 +1,80 @@
+<img src="docs/icon.png" width="96" alt="">
+
+# Nudge
+
+Hold a key, say what you want, and Nudge does it on your Mac.
+
+> "What's 15% of 240?"
+> "Put Jones in the name field, no wait, Smith, and then press Greet."
+> "Make a new note saying pick up the parcel at half past four."
+
+<img src="docs/review.png" width="400" alt="Nudge showing its plan before starting"> <img src="docs/asking.png" width="400" alt="Nudge asking before it presses Send">
+
+It uses the speech recognition and AI model built into macOS, so it's free, needs no account or API key, and your voice and screen never leave your Mac. Web searches open in your browser, so those words go to Google.
+
+## Install
+
+You need an Apple silicon Mac on macOS 26 or later with Apple Intelligence turned on, and the command line tools (`xcode-select --install`).
+
+```bash
+sh build.sh
+open build/Nudge.app
+```
+
+Nudge then walks you through the two permissions it needs, Accessibility and Microphone. If you rebuild it, macOS treats it as a new app: remove Nudge from the Accessibility list and add it again.
+
+## Use it
+
+| Do this | To |
+|---|---|
+| Hold **right ⌥** | talk |
+| Tap **right ⌥** | type instead, or start the plan on screen |
+| **Esc** | stop, or close the panel |
+| **Esc Esc** | quit Nudge completely |
+| **↑** in an empty box | bring back your last request |
+
+The menu bar icon has options to start without showing the plan, to ask before every step, and to open at login.
+
+## Safety
+
+- You see the plan before anything happens.
+- It always asks before anything that looks risky, such as Send, Delete, Buy, Submit, Quit, or pressing Return outside a search box.
+- Clicking or typing anywhere stops it straight away.
+- It never controls password managers, Terminal, System Settings and similar apps, and never types in password fields.
+- It can only type words you said. A test request to "open calendar" once made the AI invent a meeting with a "John Doe", so ordinary code now cuts anything made up.
+- It won't open an app you didn't mention or clearly need.
+
+It judges risk by the words on a button, so it can miss one with an unusual label. Keep an eye on it.
+
+## How it works
+
+1. **Listen.** `Transcriber` turns speech into text, using the names of your apps and the buttons on screen as hints.
+2. **Plan.** `QuickPlanner` understands simple commands instantly with ordinary code. Anything harder goes to `Planner`, which asks the AI model for a list of steps.
+3. **Check.** `InventionGuard` removes anything you didn't say, and `Safety` decides what needs your approval.
+4. **Act.** `MacDriver` finds the real button through the Accessibility API and presses it directly, so your pointer doesn't move. It doesn't use screenshots.
+
+`Sources/NudgeCore` holds the logic that can be tested without a Mac app running. `Sources/Nudge` is the app.
+
+## How good is it?
+
+The planner gets 57 of the 60 requests in [`Tests/requests.txt`](Tests/requests.txt) exactly right. The last 20 were written to test it on things it hadn't seen, and it got 17 of those right first time.
+
+```bash
+sh test.sh                                              # unit tests
+.build/debug/Nudge --score Tests/requests.txt           # planner score
+.build/debug/Nudge --do "what's 12 times 7"             # run a request without the interface
+```
+
+Things that made the biggest difference:
+
+- **Plan everything first.** Asked for one action at a time, the small model lost its place and pressed the same button until it ran out of steps.
+- **Use ordinary code where it works.** More examples in the prompt made the model worse. Handling simple commands in code made it better and faster.
+- **Give speech a moment of silence.** Without a quiet lead-in, "Put Jones" was heard as "Call Jones".
+
+## Limits
+
+- It plans once, so it can't handle tasks where later steps depend on what appears.
+- It can only use controls that an app labels. Some apps and websites don't.
+- It works best with short, direct requests. The model is small.
+
+Inspired by OpenAI's Skydive and [Freefall](https://github.com/walidboulanouar/freefall). None of their code is used.
