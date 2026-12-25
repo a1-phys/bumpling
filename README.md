@@ -4,9 +4,9 @@
 
 Hold a key, say what you want, and Nudge does it on your Mac.
 
-> "What's 15% of 240?"
-> "Put Jones in the name field, no wait, Smith, and then press Greet."
-> "Make a new note saying pick up the parcel at half past four."
+- "What's 15% of 240?"
+- "Put Jones in the name field, no wait, Smith, and then press Greet."
+- "Make a new note saying pick up the parcel at half past four."
 
 <img src="docs/review.png" width="400" alt="Nudge showing its plan before starting"> <img src="docs/asking.png" width="400" alt="Nudge asking before it presses Send">
 
