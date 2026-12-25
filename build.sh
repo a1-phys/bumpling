@@ -17,5 +17,8 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
 
-codesign --force --sign - "$app"
+# Without the certificate from make-certificate.sh, macOS forgets Nudge's permissions after every build.
+certificate="Nudge Local Signing"
+security find-certificate -c "$certificate" >/dev/null 2>&1 || certificate=-
+codesign --force --sign "$certificate" "$app"
 echo "Built $app"

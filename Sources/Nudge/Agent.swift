@@ -37,7 +37,7 @@ final class Agent {
     @ObservationIgnored private let driver = MacDriver()
     @ObservationIgnored private var listener: Listener?
     @ObservationIgnored private var work: Task<Void, Never>?
-    @ObservationIgnored private var hearing: Task<Void, Never>?
+    @ObservationIgnored private var recording: Task<Void, Error>?
     @ObservationIgnored private var answer: CheckedContinuation<Bool, Never>?
 
     var isWorking: Bool {
@@ -61,39 +61,59 @@ final class Agent {
         phase = .failed(message)
     }
 
-    func startListening() {
-        cancelEverything()
-        request = ""
-        steps = []
+    /// Records as soon as the key goes down, before it's clear whether this is a tap or a hold.
+    /// Nothing on screen changes yet, so typing a symbol with ⌥ doesn't lose anything.
+    func beginRecording() {
+        cancelRecording()
         level = 0
-        phase = .listening
         let listener = Listener()
         self.listener = listener
+        let isAnswer = if case .asking = phase { true } else { false }
         let front = TargetApp(NSWorkspace.shared.frontmostApplication)
-        work = Task {
-            do {
-                try await listener.start(hints: { await self.hints(for: front) }) { text in
-                    Task { @MainActor in if self.listener === listener { self.request = text } }
-                } onLevel: { level in
-                    Task { @MainActor in if self.listener === listener { self.level = level } }
+        recording = Task {
+            try await listener.start {
+                isAnswer ? ["yes", "no", "allow", "stop"] : await self.hints(for: front)
+            } onText: { text in
+                Task { @MainActor in
+                    if self.listener === listener, self.phase == .listening || self.phase == .thinking { self.request = text }
                 }
-            } catch {
-                fail(error)
+            } onLevel: { level in
+                Task { @MainActor in if self.listener === listener { self.level = level } }
             }
         }
     }
 
-    func finishListening() {
-        guard phase == .listening, let listener else { return }
-        phase = .thinking
-        let starting = work
+    func cancelRecording() {
+        recording = nil
+        isHearingAnswer = false
+        guard let listener else { return }
+        self.listener = nil
+        Task { await listener.cancel() }
+    }
+
+    func startListening() {
+        work?.cancel()
+        if recording == nil { beginRecording() }
+        guard let recording else { return }
+        request = ""
+        steps = []
+        phase = .listening
         work = Task {
-            await starting?.value
-            guard phase == .thinking else { return }
+            do { try await recording.value } catch { fail(error) }
+        }
+    }
+
+    func finishListening() {
+        guard phase == .listening, let listener, let recording else { return }
+        phase = .thinking
+        work?.cancel()
+        work = Task {
             do {
+                try await recording.value
                 let text = try await listener.finish()
                 try Task.checkCancellation()
                 self.listener = nil
+                self.recording = nil
                 guard !text.isEmpty else { throw Failure("I didn't hear anything. Hold the key while you speak.") }
                 request = text
                 try await makePlan()
@@ -112,15 +132,17 @@ final class Agent {
         }
     }
 
+    /// Starts the plan on screen, or makes a new one if the request has been edited since.
     func start() {
         guard phase == .review else { return }
+        guard request == lastRequest else { return submit() }
         work = Task {
             do { try await runPlan() } catch { fail(error) }
         }
     }
 
     func allow(_ allowed: Bool) {
-        stopHearingAnswer()
+        if isHearingAnswer { cancelRecording() }
         unclearAnswer = nil
         let answer = self.answer
         self.answer = nil
@@ -129,48 +151,37 @@ final class Agent {
 
     // MARK: Answering by voice
 
+    var canAnswerByVoice: Bool {
+        if case .asking(let question) = phase { question.canAnswerByVoice } else { false }
+    }
+
     func startHearingAnswer() {
-        guard case .asking(let question) = phase, question.canAnswerByVoice else { return }
-        stopHearingAnswer()
+        guard canAnswerByVoice else { return }
+        if recording == nil { beginRecording() }
         unclearAnswer = nil
-        level = 0
         isHearingAnswer = true
-        let listener = Listener()
-        self.listener = listener
-        hearing = Task {
-            do {
-                try await listener.start(hints: { ["yes", "no", "allow", "stop"] }) { _ in
-                } onLevel: { level in
-                    Task { @MainActor in if self.listener === listener { self.level = level } }
-                }
-            } catch {
-                if self.listener === listener { stopHearingAnswer() }
-            }
-        }
     }
 
     func finishHearingAnswer() {
-        guard isHearingAnswer, let listener else { return }
-        let starting = hearing
-        hearing = Task {
-            await starting?.value
-            let speech = (try? await listener.finish()) ?? ""
+        guard isHearingAnswer, let listener, let recording else { return }
+        Task {
+            let speech: String
+            do {
+                try await recording.value
+                speech = try await listener.finish()
+            } catch {
+                speech = ""
+            }
             // If they clicked a button meanwhile, this answer belongs to a question that's gone.
             guard self.listener === listener else { return }
             switch SpokenAnswer(speech) {
             case .yes: allow(true)
             case .no: allow(false)
             case nil:
-                stopHearingAnswer()
+                cancelRecording()
                 unclearAnswer = speech
             }
         }
-    }
-
-    func stopHearingAnswer() {
-        guard isHearingAnswer else { return }
-        isHearingAnswer = false
-        cancelListening()
     }
 
     // MARK: Planning
@@ -312,7 +323,7 @@ final class Agent {
 
     private func fail(_ error: Error) {
         guard !Task.isCancelled, !(error is CancellationError) else { return }
-        cancelListening()
+        cancelRecording()
         phase = .failed(error.localizedDescription)
     }
 
@@ -320,13 +331,7 @@ final class Agent {
         work?.cancel()
         work = nil
         allow(false)
-        cancelListening()
-    }
-
-    private func cancelListening() {
-        guard let listener else { return }
-        self.listener = nil
-        Task { await listener.cancel() }
+        cancelRecording()
     }
 
     // MARK: Previews
@@ -335,6 +340,7 @@ final class Agent {
     func show(_ phase: Phase, request: String = "", steps: [Step] = [], current: Int = 0, level: Float = 0) {
         self.phase = phase
         self.request = request
+        lastRequest = request
         self.steps = steps
         self.current = current
         self.level = level

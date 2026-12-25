@@ -104,6 +104,8 @@ actor Listener {
     private var feeding: Task<Void, Error>?
     private var isCancelled = false
 
+    static var isAllowed: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
+
     /// Records straight away, so words said while the hints and speech recognition load aren't lost.
     func start(
         hints: @Sendable () async -> [String], onText: @escaping @Sendable (String) -> Void,

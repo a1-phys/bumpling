@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var panel = Panel(PanelView(agent: agent) { [weak self] in self?.close() })
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        addEditMenu()
         addStatusItem()
         connectKeys()
         watcher.start()
@@ -20,17 +21,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !SetupView.isComplete { showSetup() }
     }
 
+    /// Opening Nudge again from Finder would otherwise seem to do nothing.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        SetupView.isComplete ? openToType() : showSetup()
+        return false
+    }
+
     // MARK: Keys
 
     private func connectKeys() {
-        // Records from the first moment, so nothing is missed while working out whether this is a tap or a hold.
         watcher.onTalkKeyDown = { [weak self] in
-            guard let self, !(panel.isVisible && agent.phase == .review) else { return }
-            isAsking ? agent.startHearingAnswer() : agent.startListening()
+            guard let self, !isAsking || agent.canAnswerByVoice else { return }
+            // Asking for the microphone waits for a real hold, so a tap never brings up the macOS question.
+            if Listener.isAllowed { agent.beginRecording() }
         }
         watcher.onTalkHeld = { [weak self] in
             guard let self else { return }
-            if !isAsking && agent.phase != .listening { agent.startListening() }
+            isAsking ? agent.startHearingAnswer() : agent.startListening()
             panel.show(takingKeys: false)
         }
         watcher.onTalkEnd = { [weak self] in
@@ -39,12 +46,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         watcher.onTalkSpoiled = { [weak self] in
             guard let self else { return }
-            agent.stopHearingAnswer()
+            agent.cancelRecording()
             if agent.phase == .listening { close() }
         }
         watcher.onTalkTap = { [weak self] in
             guard let self else { return }
-            agent.stopHearingAnswer()
+            agent.cancelRecording()
             if panel.isVisible && agent.phase == .review { agent.start() } else { openToType() }
         }
         watcher.onEscape = { [weak self] in
@@ -94,6 +101,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: Menu bar
+
+    /// Never visible, but copy, paste and undo only work in text fields when an app has this menu.
+    private func addEditMenu() {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        let item = NSMenuItem()
+        item.submenu = edit
+        let bar = NSMenu()
+        bar.addItem(item)
+        NSApp.mainMenu = bar
+    }
 
     private func addStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)

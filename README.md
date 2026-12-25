@@ -17,11 +17,14 @@ It uses the speech recognition and AI model built into macOS, so it's free, need
 You need an Apple silicon Mac on macOS 26 or later with Apple Intelligence turned on, and the command line tools (`xcode-select --install`).
 
 ```bash
+sh make-certificate.sh   # once
 sh build.sh
 open build/Nudge.app
 ```
 
-Nudge then walks you through the two permissions it needs, Accessibility and Microphone. If you rebuild it, macOS treats it as a new app: remove Nudge from the Accessibility list and add it again.
+Nudge then walks you through the two permissions it needs, Accessibility and Microphone.
+
+`make-certificate.sh` adds a signing certificate to your keychain that exists only on your Mac. With it, macOS keeps those permissions when you rebuild Nudge. Without it, you have to remove Nudge from the lists and add it again after every build.
 
 ## Use it
 

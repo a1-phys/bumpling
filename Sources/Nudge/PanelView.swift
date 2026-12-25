@@ -9,6 +9,7 @@ struct PanelView: View {
     @Bindable var agent: Agent
     let close: () -> Void
     @FocusState private var isTyping: Bool
+    @State private var selection: TextSelection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -25,7 +26,7 @@ struct PanelView: View {
         .padding(36)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .animation(.snappy(duration: 0.25), value: agent.phase)
-        .onChange(of: agent.phase, initial: true) { isTyping = agent.phase == .ready }
+        .onChange(of: agent.phase, initial: true) { isTyping = agent.phase == .ready || agent.phase == .review }
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 24, style: .continuous) }
@@ -67,10 +68,14 @@ struct PanelView: View {
     }
 
     private var requestField: some View {
-        TextField("What should I do?", text: $agent.request, axis: .vertical)
+        TextField("What should I do?", text: $agent.request, selection: $selection, axis: .vertical)
             .textFieldStyle(.plain)
             .focused($isTyping)
-            .onSubmit(agent.submit)
+            .onChange(of: isTyping) {
+                // macOS selects everything when a field gets the cursor, so one stray letter would wipe the request.
+                if isTyping { Task { selection = TextSelection(insertionPoint: agent.request.endIndex) } }
+            }
+            .onSubmit { agent.phase == .review ? agent.start() : agent.submit() }
             .onKeyPress(.upArrow) {
                 guard agent.request.isEmpty, !agent.lastRequest.isEmpty else { return .ignored }
                 agent.request = agent.lastRequest
@@ -99,7 +104,7 @@ struct PanelView: View {
                 if !agent.request.isEmpty { PanelButton("Go", isMain: true, action: agent.submit) }
             case .review:
                 PanelButton("Cancel", action: close)
-                PanelButton("Start", isMain: true, action: agent.start)
+                PanelButton(isEdited ? "Update plan" : "Start", isMain: true, action: agent.start)
             case .running, .thinking:
                 PanelButton("Stop") { agent.stop() }
             case .asking:
@@ -118,6 +123,8 @@ struct PanelView: View {
         .frame(minHeight: 28)
     }
 
+    private var isEdited: Bool { agent.request != agent.lastRequest }
+
     private var answerHint: String {
         if agent.isHearingAnswer { return "Say yes or no, then let go" }
         guard let unclear = agent.unclearAnswer else { return "Hold right ⌥ and say yes or no" }
@@ -129,7 +136,7 @@ struct PanelView: View {
         case .ready: "Hold right ⌥ to talk · Esc to close · Esc Esc to quit"
         case .listening: "Let go of ⌥ when you're done"
         case .thinking: "Working out the steps"
-        case .review: "Tap right ⌥ to start, or edit it"
+        case .review: isEdited ? "Press Return to update the plan" : "Tap right ⌥ or press Return to start"
         case .running: "Click or type anywhere to stop"
         case .asking(let question): question.canAnswerByVoice ? answerHint : "Click a button to answer"
         case .done: "Hold right ⌥ to ask for something else"
