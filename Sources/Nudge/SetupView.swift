@@ -2,6 +2,7 @@ import AVFoundation
 import SwiftUI
 
 struct SetupView: View {
+    let talkKey: String
     let onAccessibilityAllowed: () -> Void
     let done: () -> Void
     @State private var canControl = AXIsProcessTrusted()
@@ -33,11 +34,11 @@ struct SetupView: View {
                 openSettings("com.apple.Siri-Settings.extension")
             }
             Divider()
-            Text("Hold **right ⌥** to talk. Tap it to type. Press **Esc** to stop, or twice to quit.")
+            Text("Hold **\(talkKey)** to talk. Tap it to type. Press **Esc** to stop, or twice to quit. You can change the key in Settings.")
             HStack {
                 Text("Your voice and screen never leave this Mac.").font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Button("Done", action: done).buttonStyle(.borderedProminent).tint(.nudge).disabled(!canControl)
+                Button("Done", action: done).buttonStyle(.borderedProminent).tint(.violet).disabled(!canControl)
             }
         }
         .padding(26)
@@ -83,21 +84,13 @@ struct AppIcon: View {
         GeometryReader { area in
             let size = min(area.size.width, area.size.height)
             ZStack {
-                RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
-                    .fill(LinearGradient(
-                        colors: [Color(red: 1, green: 0.6, blue: 0.36), Color(red: 0.95, green: 0.27, blue: 0.33)],
-                        startPoint: .top, endPoint: .bottom))
-                ForEach(0..<2) { ring in
-                    Circle().stroke(.white.opacity(0.45 - Double(ring) * 0.2), lineWidth: size * 0.035)
-                        .frame(width: size * (0.34 + CGFloat(ring) * 0.2))
-                        .offset(x: -size * 0.09, y: -size * 0.12)
-                }
-                Image(systemName: "cursorarrow").resizable().scaledToFit().fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .frame(width: size * 0.4, height: size * 0.4)
-                    .offset(x: size * 0.07, y: size * 0.07)
+                RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(red: 0.2, green: 0.15, blue: 0.42), .night], startPoint: .top, endPoint: .bottom))
+                BuddyFrame(mood: .calm, looking: CGVector(dx: 0.7, dy: -0.35), time: 1).frame(width: size * 1.02, height: size * 1.02)
+                RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: size * 0.008)
             }
             .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
         }
         .accessibilityHidden(true)
     }

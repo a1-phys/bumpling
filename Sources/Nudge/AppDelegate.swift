@@ -7,8 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let agent = Agent()
     private let watcher = InputWatcher()
+    private let companion = Companion()
     private var statusItem: NSStatusItem?
     private var setupWindow: NSWindow?
+    private var settingsWindow: NSWindow?
     private var canQuit = false
     private lazy var panel = Panel(PanelView(agent: agent) { [weak self] in self?.close() })
 
@@ -17,7 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addStatusItem()
         connectKeys()
         watcher.start()
-        hideWhenDone()
+        if !watcher.use(agent.settings.talkKey) { showSettings() }
+        agent.companion = companion
+        agent.willStart = { [weak self] in self?.sendCompanion() }
+        followPhase()
         if !SetupView.isComplete { showSetup() }
     }
 
@@ -38,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher.onTalkHeld = { [weak self] in
             guard let self else { return }
             isAsking ? agent.startHearingAnswer() : agent.startListening()
-            panel.show(takingKeys: false)
+            panel.show(at: agent.settings.place, takingKeys: false)
         }
         watcher.onTalkEnd = { [weak self] in
             guard let self else { return }
@@ -75,9 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Panel
 
     @objc private func openToType() {
-        if agent.isWorking { return panel.show(takingKeys: true) }
+        if agent.isWorking { return panel.show(at: agent.settings.place, takingKeys: true) }
         agent.reset()
-        panel.show(takingKeys: true)
+        panel.show(at: agent.settings.place, takingKeys: true)
     }
 
     private func close() {
@@ -85,19 +90,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.orderOut(nil)
     }
 
-    private func hideWhenDone() {
+    private func sendCompanion() {
+        guard !agent.settings.hidesCharacter, let screen = panel.screen ?? NSScreen.main else { return }
+        companion.leave(from: panel.home, on: screen)
+    }
+
+    private func followPhase() {
         withObservationTracking {
             _ = agent.phase
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                self.hideWhenDone()
-                guard case .done = self.agent.phase else { return }
-                let finished = self.agent.phase
-                try? await Task.sleep(for: .seconds(Self.doneTime))
-                if self.agent.phase == finished { self.close() }
+                self.followPhase()
+                await self.finishUp(self.agent.phase)
             }
         }
+    }
+
+    private func finishUp(_ phase: Agent.Phase) async {
+        if agent.isWorking { return }
+        guard case .done = phase else { return companion.goHome() }
+        companion.feel(.happy)
+        try? await Task.sleep(for: .seconds(0.9))
+        if !agent.isWorking { companion.goHome() }
+        try? await Task.sleep(for: .seconds(Self.doneTime))
+        if agent.phase == phase { close() }
     }
 
     // MARK: Menu bar
@@ -120,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func addStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "hand.point.up.left.fill", accessibilityDescription: "Nudge")
+        item.button?.image = Self.menuBarIcon
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -129,45 +146,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        add("Ask Nudge…   (hold right ⌥ to talk)", #selector(openToType), to: menu)
+        add("Ask Nudge…", #selector(openToType), to: menu)
+        add("Settings…", #selector(showSettings), to: menu)
+        if !SetupView.isComplete { add("Finish Setup…", #selector(showSetup), to: menu) }
         menu.addItem(.separator())
-        add("Start Without Showing the Plan", #selector(toggleReview), to: menu, isOn: agent.settings.skipsReview)
-        add("Ask Before Every Step", #selector(toggleEveryStep), to: menu, isOn: agent.settings.asksEveryStep)
-        add("Answer Questions by Voice", #selector(toggleSpokenAnswers), to: menu, isOn: agent.settings.takesSpokenAnswers)
-        add("Open at Login", #selector(toggleLogin), to: menu, isOn: agent.settings.opensAtLogin)
-        menu.addItem(.separator())
-        add("Setup…", #selector(showSetup), to: menu)
         add("Quit Nudge", #selector(quit), to: menu)
     }
 
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu, isOn: Bool = false) {
+    /// The character's face, which macOS colours to suit the menu bar.
+    private static let menuBarIcon: NSImage = {
+        let icon = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            let face = NSBezierPath(ovalIn: NSRect(x: 1.5, y: 1.5, width: 15, height: 15))
+            for x in [5.6, 10.2] { face.append(NSBezierPath(roundedRect: NSRect(x: x, y: 6.4, width: 2.2, height: 5.2), xRadius: 1.1, yRadius: 1.1)) }
+            face.windingRule = .evenOdd
+            face.fill()
+            return true
+        }
+        icon.isTemplate = true
+        icon.accessibilityDescription = "Nudge"
+        return icon
+    }()
+
+    private func add(_ title: String, _ action: Selector, to menu: NSMenu) {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = self
-        item.state = isOn ? .on : .off
         menu.addItem(item)
-    }
-
-    @objc private func toggleReview() { agent.settings.skipsReview.toggle() }
-    @objc private func toggleEveryStep() { agent.settings.asksEveryStep.toggle() }
-
-    @objc private func toggleSpokenAnswers() {
-        guard !agent.settings.takesSpokenAnswers else { return agent.settings.takesSpokenAnswers = false }
-        let alert = NSAlert()
-        alert.messageText = "Let your voice allow risky steps?"
-        alert.informativeText = """
-            When Nudge asks before something like Send or Delete, you can hold right ⌥ and say yes or no. \
-            It could mishear you, and anyone who can reach your keyboard could do it too.
-
-            Spending money or typing passwords and card numbers will still need a click.
-            """
-        alert.addButton(withTitle: "Turn On")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn { agent.settings.takesSpokenAnswers = true }
-    }
-
-    @objc private func toggleLogin() {
-        do { try agent.settings.setOpensAtLogin(!agent.settings.opensAtLogin) } catch { NSAlert(error: error).runModal() }
     }
 
     @objc private func quit() {
@@ -177,17 +180,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showSetup() {
         if setupWindow == nil {
-            let view = SetupView(onAccessibilityAllowed: { [weak self] in self?.watcher.start() }) { [weak self] in
-                self?.setupWindow?.close()
-            }
-            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-            window.title = "Nudge Setup"
-            window.styleMask = [.titled, .closable]
-            window.isReleasedWhenClosed = false
-            window.center()
-            setupWindow = window
+            let view = SetupView(
+                talkKey: agent.settings.talkKey.name, onAccessibilityAllowed: { [weak self] in self?.watcher.start() },
+                done: { [weak self] in self?.setupWindow?.close() })
+            setupWindow = window("Nudge Setup", view)
         }
+        present(setupWindow)
+    }
+
+    @objc private func showSettings() {
+        if settingsWindow == nil {
+            let keys = TalkKeyChooser(
+                pause: { [weak self] in self?.watcher.pauseTalkKey() }, use: { [weak self] in self?.watcher.use($0) ?? false })
+            settingsWindow = window("Nudge Settings", SettingsView(settings: agent.settings, keys: keys))
+        }
+        present(settingsWindow)
+    }
+
+    private func window(_ title: String, _ view: some View) -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.title = title
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }
+
+    private func present(_ window: NSWindow?) {
         NSApp.activate()
-        setupWindow?.makeKeyAndOrderFront(nil)
+        window?.makeKeyAndOrderFront(nil)
     }
 }

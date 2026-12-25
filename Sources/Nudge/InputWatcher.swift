@@ -4,7 +4,6 @@ import NudgeCore
 /// Watches for the talk key, Esc, and the person taking over the mouse or keyboard.
 @MainActor
 final class InputWatcher {
-    private static let talkKey: UInt16 = 61  // right Option
     private static let escapeKey: UInt16 = 53
     private static let tapLength: TimeInterval = 0.3
 
@@ -12,11 +11,13 @@ final class InputWatcher {
     var onTalkHeld: () -> Void = {}
     var onTalkEnd: () -> Void = {}
     var onTalkTap: () -> Void = {}
-    var onTalkSpoiled: () -> Void = {}  // Option was held to type a symbol, not to talk
+    var onTalkSpoiled: () -> Void = {}  // the key was part of a normal shortcut, not for talking
     var onEscape: () -> Void = {}
     var onDoubleEscape: () -> Void = {}
     var onTakeover: () -> Void = {}
 
+    private var talkKey: TalkKey?  // nil while a new one is being chosen
+    private var hotKey: HotKey?
     private var monitors: [Any] = []
     private var escape = DoublePress()
     private var talkStarted: TimeInterval?
@@ -30,17 +31,41 @@ final class InputWatcher {
                 MainActor.assumeIsolated { self?.handle(event, inOtherApp: true) }
             },
             NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
-                MainActor.assumeIsolated { self?.handle(event, inOtherApp: false) }
-                return event.type == .keyDown && event.keyCode == Self.escapeKey ? nil : event
+                let isForNudge = MainActor.assumeIsolated {
+                    guard let self, self.talkKey != nil else { return false }  // Settings is choosing a key
+                    self.handle(event, inOtherApp: false)
+                    return event.type == .keyDown && event.keyCode == Self.escapeKey
+                }
+                return isForNudge ? nil : event
             },
         ].compactMap { $0 }
+    }
+
+    /// Returns false if another app has already claimed the key.
+    func use(_ key: TalkKey) -> Bool {
+        pauseTalkKey()
+        talkKey = key
+        if key.isModifier { return true }
+        hotKey = HotKey(
+            key, onPress: { [weak self] in self?.talkKeyDown(at: ProcessInfo.processInfo.systemUptime) },
+            onRelease: { [weak self] in self?.talkKeyUp(at: ProcessInfo.processInfo.systemUptime) })
+        return hotKey != nil
+    }
+
+    /// Lets the Settings window see the key instead while a new one is chosen.
+    func pauseTalkKey() {
+        hotKey?.stop()
+        hotKey = nil
+        talkStarted = nil
+        talkKey = nil
     }
 
     private func handle(_ event: NSEvent, inOtherApp: Bool) {
         if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == MacDriver.eventTag { return }
         switch event.type {
-        case .flagsChanged where event.keyCode == Self.talkKey:
-            event.modifierFlags.contains(.option) ? talkKeyDown(at: event.timestamp) : talkKeyUp(at: event.timestamp)
+        case .flagsChanged where event.keyCode == talkKey?.keyCode:
+            guard let mask = TalkKey.modifierKeys[event.keyCode]?.mask else { return }
+            event.modifierFlags.rawValue & mask != 0 ? talkKeyDown(at: event.timestamp) : talkKeyUp(at: event.timestamp)
         case .keyDown where event.keyCode == Self.escapeKey:
             if !event.isARepeat { escape.press(at: event.timestamp) ? onDoubleEscape() : onEscape() }
         case .keyDown:
@@ -58,6 +83,7 @@ final class InputWatcher {
     }
 
     private func talkKeyDown(at time: TimeInterval) {
+        guard talkStarted == nil else { return }
         talkStarted = time
         onTalkKeyDown()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.tapLength) { [weak self] in

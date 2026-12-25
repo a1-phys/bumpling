@@ -1,68 +1,107 @@
 import NudgeCore
 import SwiftUI
 
-extension Color {
-    static let nudge = Color(red: 1.0, green: 0.42, blue: 0.32)
-}
-
 struct PanelView: View {
+    static let margin: CGFloat = 36
     @Bindable var agent: Agent
     let close: () -> Void
     @FocusState private var isTyping: Bool
     @State private var selection: TextSelection?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            if !agent.steps.isEmpty && showsSteps { StepList(steps: agent.steps, current: agent.current, phase: agent.phase) }
-            if case .asking(let question) = agent.phase { warning(question.reason) }
-            footer
+        Group {
+            if agent.phase == .running { runningPill } else { card }
         }
-        .padding(18)
-        .frame(width: 440)
-        .background(.regularMaterial, in: shape)
-        .overlay(shape.strokeBorder(.primary.opacity(0.1)))
-        .shadow(color: .black.opacity(0.22), radius: 22, y: 8)
-        .padding(36)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .animation(.snappy(duration: 0.25), value: agent.phase)
+        .background(.ultraThinMaterial, in: shape)
+        .background(Color.night.opacity(0.82), in: shape)
+        .overlay(GlowingEdge(shape: shape, mood: mood, isBright: isBusy))
+        .shadow(color: .black.opacity(0.4), radius: 24, y: 10)
+        .padding(Self.margin)
+        .frame(maxHeight: .infinity, alignment: agent.settings.place == .top ? .top : .bottom)
+        .environment(\.colorScheme, .dark)
+        .animation(.spring(duration: 0.4, bounce: 0.22), value: agent.phase)
         .onChange(of: agent.phase, initial: true) { isTyping = agent.phase == .ready || agent.phase == .review }
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 24, style: .continuous) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: agent.phase == .running ? 30 : 28, style: .continuous) }
+    private var mood: Mood { agent.isHearingAnswer ? .listening : Mood(agent.phase) }
 
-    private var showsSteps: Bool {
-        switch agent.phase {
-        case .review, .running, .asking, .failed: true
+    private var isBusy: Bool {
+        switch mood {
+        case .listening, .thinking, .working, .asking: true
         default: false
         }
     }
 
-    // MARK: Top
+    // MARK: While it works
+
+    private var runningPill: some View {
+        HStack(spacing: 13) {
+            ProgressRing(done: agent.current, total: agent.steps.count)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(agent.request).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                Text(agent.steps.indices.contains(agent.current) ? agent.steps[agent.current].summary : "Finishing")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                    .id(agent.current)
+                    .transition(.push(from: .bottom).combined(with: .opacity))
+            }
+            .animation(.snappy(duration: 0.25), value: agent.current)
+            Spacer(minLength: 4)
+            PanelButton("Stop") { agent.stop() }
+        }
+        .padding(.leading, 13)
+        .padding(.trailing, 14)
+        .frame(width: 380, height: 60)
+        .clipped()
+    }
+
+    // MARK: The rest of the time
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            if agent.phase == .listening || agent.isHearingAnswer { Waveform(levels: agent.levels).frame(height: 40) }
+            if !agent.steps.isEmpty && showsSteps { StepList(steps: agent.steps, current: agent.current, phase: agent.phase) }
+            if case .asking(let question) = agent.phase { warning(question.reason) }
+            footer
+        }
+        .padding(16)
+        .frame(width: 440)
+    }
+
+    private var showsSteps: Bool {
+        switch agent.phase {
+        case .review, .asking, .failed: true
+        default: false
+        }
+    }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Orb(phase: agent.phase, level: agent.level, isHearingAnswer: agent.isHearingAnswer)
+        HStack(alignment: .center, spacing: 10) {
+            Buddy(mood: mood, level: agent.level).frame(width: 68, height: 68).padding(-10)
             Group {
                 switch agent.phase {
                 case .ready, .review: requestField
-                case .listening: Text(agent.request.isEmpty ? "Listening…" : agent.request)
-                    .foregroundStyle(agent.request.isEmpty ? .secondary : .primary)
-                case .thinking: Text(agent.request.isEmpty ? "Thinking…" : agent.request).foregroundStyle(.secondary)
+                case .listening: Text(agent.request.isEmpty ? "I'm listening…" : agent.request)
+                    .foregroundStyle(.white.opacity(agent.request.isEmpty ? 0.5 : 1))
+                case .thinking: Text(agent.request.isEmpty ? "Thinking…" : agent.request).foregroundStyle(.white.opacity(0.7))
                 case .running, .asking: Text(agent.request)
                 case .done(let message): Text(message).textSelection(.enabled)
                 case .failed(let message): Text(message)
                 }
             }
-            .font(.system(size: 16, weight: .medium))
+            .font(.system(size: 17, weight: .semibold, design: .rounded))
             .lineLimit(1...4)
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button("Close", systemImage: "xmark", action: close)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white.opacity(0.6))
+                .frame(width: 26, height: 26)
+                .background(.white.opacity(0.08), in: .circle)
                 .contentShape(.circle)
         }
     }
@@ -70,6 +109,7 @@ struct PanelView: View {
     private var requestField: some View {
         TextField("What should I do?", text: $agent.request, selection: $selection, axis: .vertical)
             .textFieldStyle(.plain)
+            .tint(.mint)
             .focused($isTyping)
             .onChange(of: isTyping) {
                 // macOS selects everything when a field gets the cursor, so one stray letter would wipe the request.
@@ -85,19 +125,17 @@ struct PanelView: View {
 
     private func warning(_ reason: String) -> some View {
         Label(reason, systemImage: "exclamationmark.triangle.fill")
-            .font(.callout)
-            .symbolRenderingMode(.multicolor)
+            .font(.callout.weight(.medium))
+            .foregroundStyle(.orange)
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.orange.opacity(0.14), in: .rect(cornerRadius: 12))
+            .background(.orange.opacity(0.15), in: .rect(cornerRadius: 12))
     }
-
-    // MARK: Bottom
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Text(hint).font(.footnote).foregroundStyle(.secondary)
+            Text(hint).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55))
             Spacer()
             switch agent.phase {
             case .ready:
@@ -105,7 +143,7 @@ struct PanelView: View {
             case .review:
                 PanelButton("Cancel", action: close)
                 PanelButton(isEdited ? "Update plan" : "Start", isMain: true, action: agent.start)
-            case .running, .thinking:
+            case .thinking:
                 PanelButton("Stop") { agent.stop() }
             case .asking:
                 PanelButton("Stop") { agent.allow(false) }
@@ -116,36 +154,100 @@ struct PanelView: View {
                     agent.reset()
                     agent.request = request
                 }
-            case .listening, .done:
+            case .listening, .running, .done:
                 EmptyView()
             }
         }
         .frame(minHeight: 28)
+        .padding(.leading, 4)
     }
 
     private var isEdited: Bool { agent.request != agent.lastRequest }
+    private var key: String { agent.settings.talkKey.name }
 
     private var answerHint: String {
         if agent.isHearingAnswer { return "Say yes or no, then let go" }
-        guard let unclear = agent.unclearAnswer else { return "Hold right ⌥ and say yes or no" }
+        guard let unclear = agent.unclearAnswer else { return "Hold \(key) and say yes or no" }
         return unclear.isEmpty ? "I didn't hear that. Try again" : "I heard “\(unclear)”. Say yes or no"
     }
 
     private var hint: String {
         switch agent.phase {
-        case .ready: "Hold right ⌥ to talk · Esc to close · Esc Esc to quit"
-        case .listening: "Let go of ⌥ when you're done"
+        case .ready: "Hold \(key) to talk · Esc to close · Esc Esc to quit"
+        case .listening: "Let go of \(key) when you're done"
         case .thinking: "Working out the steps"
-        case .review: isEdited ? "Press Return to update the plan" : "Tap right ⌥ or press Return to start"
-        case .running: "Click or type anywhere to stop"
+        case .review: isEdited ? "Press Return to update the plan" : "Tap \(key) or press Return to start"
+        case .running: ""
         case .asking(let question): question.canAnswerByVoice ? answerHint : "Click a button to answer"
-        case .done: "Hold right ⌥ to ask for something else"
+        case .done: "Hold \(key) to ask for something else"
         case .failed: ""
         }
     }
 }
 
-struct StepList: View {
+/// A line of light around the panel that moves while Nudge is busy.
+private struct GlowingEdge: View {
+    let shape: RoundedRectangle
+    let mood: Mood
+    let isBright: Bool
+    @Environment(\.accessibilityReduceMotion) private var isStill
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: isStill || !isBright)) { timeline in
+            let angle = Angle(radians: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000) * 1.8)
+            let light = AngularGradient(colors: mood.colors + [mood.colors[0].opacity(0.2), mood.colors[0]], center: .center, angle: angle)
+            ZStack {
+                shape.strokeBorder(.white.opacity(0.14))
+                shape.strokeBorder(light, lineWidth: 6).blur(radius: 9).opacity(isBright ? 0.8 : 0)
+                shape.strokeBorder(light, lineWidth: 1.5).opacity(isBright ? 1 : 0.45)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct Waveform: View {
+    let levels: [Float]
+
+    var body: some View {
+        Canvas { context, size in
+            let count = Agent.waveLength
+            let gap = size.width / CGFloat(count)
+            let shown = Array(repeating: Float(0), count: max(0, count - levels.count)) + levels
+            for (index, level) in shown.enumerated() {
+                let fade = sin(Double(index) / Double(count - 1) * .pi)  // softer at both ends
+                let height = max(3, CGFloat(level) * size.height * (0.35 + 0.65 * fade))
+                let bar = CGRect(x: CGFloat(index) * gap + gap * 0.25, y: (size.height - height) / 2, width: gap * 0.5, height: height)
+                context.fill(
+                    Path(roundedRect: bar, cornerRadius: gap * 0.25),
+                    with: .linearGradient(
+                        Gradient(colors: [.mint, .sky, .violet]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct ProgressRing: View {
+    let done: Int
+    let total: Int
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.14), lineWidth: 3.5)
+            Circle()
+                .trim(from: 0, to: total == 0 ? 0 : (CGFloat(done) + 0.35) / CGFloat(total))
+                .stroke(
+                    AngularGradient(colors: [.violet, .sky, .mint], center: .center), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text("\(min(done + 1, total))/\(total)").font(.system(size: 10.5, weight: .bold, design: .rounded)).monospacedDigit()
+        }
+        .frame(width: 35, height: 35)
+        .animation(.smooth(duration: 0.35), value: done)
+    }
+}
+
+private struct StepList: View {
     let steps: [Step]
     let current: Int
     let phase: Agent.Phase
@@ -156,76 +258,29 @@ struct StepList: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     icon(index).frame(width: 16)
                     Text(steps[index].summary)
-                        .foregroundStyle(isWaiting(index) ? .secondary : .primary)
+                        .foregroundStyle(.white.opacity(phase != .review && index > current ? 0.45 : 0.92))
                         .lineLimit(2)
                 }
-                .font(.callout)
+                .font(.system(size: 13.5, weight: .medium))
             }
         }
         .padding(.leading, 6)
     }
 
-    private func isWaiting(_ index: Int) -> Bool { phase != .review && index > current }
-
     @ViewBuilder private func icon(_ index: Int) -> some View {
         if phase == .review {
-            Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
+            Text("\(index + 1)").foregroundStyle(.white.opacity(0.5)).monospacedDigit()
         } else if index < current {
-            Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.green)
+            Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(Color.mint)
         } else if index == current {
             if case .failed = phase {
-                Image(systemName: "xmark").fontWeight(.bold).foregroundStyle(.red)
+                Image(systemName: "xmark").fontWeight(.bold).foregroundStyle(Color.rose)
             } else {
-                Image(systemName: "arrow.right").fontWeight(.bold).foregroundStyle(Color.nudge)
+                Image(systemName: "arrow.right").fontWeight(.bold).foregroundStyle(.orange)
             }
         } else {
-            Image(systemName: "circle").foregroundStyle(.tertiary)
+            Image(systemName: "circle").foregroundStyle(.white.opacity(0.3))
         }
-    }
-}
-
-/// The round light that shows what Nudge is doing.
-struct Orb: View {
-    let phase: Agent.Phase
-    let level: Float
-    let isHearingAnswer: Bool
-
-    var body: some View {
-        ZStack {
-            Circle().fill(color.gradient)
-            switch phase {
-            case .listening: bars
-            case .thinking: Image(systemName: "ellipsis").symbolEffect(.variableColor.iterative)
-            case .running: Image(systemName: "cursorarrow").symbolEffect(.pulse)
-            case .asking where isHearingAnswer: bars
-            case .asking: Image(systemName: "questionmark")
-            case .done: Image(systemName: "checkmark")
-            case .failed: Image(systemName: "exclamationmark")
-            case .ready, .review: Image(systemName: "hand.point.up.left.fill")
-            }
-        }
-        .font(.system(size: 13, weight: .bold))
-        .foregroundStyle(.white)
-        .frame(width: 28, height: 28)
-        .accessibilityHidden(true)
-    }
-
-    private var color: Color {
-        switch phase {
-        case .done: .green
-        case .failed: .red
-        case .asking: .orange
-        default: .nudge
-        }
-    }
-
-    private var bars: some View {
-        HStack(spacing: 2) {
-            ForEach([0.55, 1, 0.75], id: \.self) { height in
-                Capsule().frame(width: 3, height: 4 + CGFloat(level) * 13 * height)
-            }
-        }
-        .animation(.linear(duration: 0.08), value: level)
     }
 }
 
@@ -233,6 +288,7 @@ struct PanelButton: View {
     let title: String
     let isMain: Bool
     let action: () -> Void
+    @State private var isHovered = false
 
     init(_ title: String, isMain: Bool = false, action: @escaping () -> Void) {
         self.title = title
@@ -243,13 +299,21 @@ struct PanelButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.callout.weight(.semibold))
-                .padding(.horizontal, 14)
-                .frame(height: 28)
-                .foregroundStyle(isMain ? .white : .primary)
-                .background(isMain ? AnyShapeStyle(Color.nudge) : AnyShapeStyle(.primary.opacity(0.09)), in: .capsule)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .padding(.horizontal, 15)
+                .frame(height: 29)
+                .foregroundStyle(isMain ? Color.night : .white)
+                .background(fill, in: .capsule)
+                .brightness(isHovered ? 0.07 : 0)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+
+    private var fill: AnyShapeStyle {
+        isMain
+            ? AnyShapeStyle(LinearGradient(colors: [.mint, .sky], startPoint: .topLeading, endPoint: .bottomTrailing))
+            : AnyShapeStyle(.white.opacity(0.13))
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import NudgeCore
@@ -189,4 +190,42 @@ func key(_ target: String) -> Step { Step(action: .key, target: target, text: ""
         #expect(Safety.needsClick(Step(action: .type, target: "", text: "4242 4242 4242 4242"), label: ""))
         #expect(!Safety.needsClick(click("send"), label: "Send"))
     }
+}
+
+@Suite struct TalkKeyTests {
+    func name(_ code: UInt16, _ modifiers: Set<KeyPress.Modifier> = [], _ character: String = "") -> String? {
+        if case .key(let key) = TalkKey.choose(keyCode: code, modifiers: modifiers, character: character) { key.name } else { nil }
+    }
+
+    @Test func acceptsKeysThatDoNotGetInTheWay() {
+        #expect(name(61) == "right ⌥")
+        #expect(name(96) == "F5")
+        #expect(name(49, [.control]) == "⌃Space")
+        #expect(name(40, [.option, .control], "k") == "⌃⌥K")
+    }
+
+    @Test func refusesKeysYouNeedForTyping() {
+        #expect(name(40, [], "k") == nil)
+        #expect(name(40, [.shift], "k") == nil)
+        #expect(name(8, [.command], "c") == nil)
+        #expect(name(55) == nil)
+    }
+
+    @Test func survivesBeingSaved() throws {
+        let key = TalkKey(keyCode: 49, modifiers: [.control], name: "⌃Space")
+        #expect(try JSONDecoder().decode(TalkKey.self, from: JSONEncoder().encode(key)) == key)
+    }
+}
+
+@Suite struct FlightTests {
+    let flight = Flight(from: CGPoint(x: 0, y: 500), to: CGPoint(x: 800, y: 100))
+
+    @Test func startsAndEndsInTheRightPlaces() {
+        #expect(flight.point(at: 0) == CGPoint(x: 0, y: 500))
+        #expect(flight.point(at: flight.duration) == CGPoint(x: 800, y: 100))
+        #expect(flight.point(at: 99) == CGPoint(x: 800, y: 100))
+    }
+
+    @Test func neverKeepsYouWaiting() { #expect(Flight(from: .zero, to: CGPoint(x: 9000, y: 9000)).duration <= 0.6) }
+    @Test func skipsPointlessTrips() { #expect(Flight(from: .zero, to: .zero).duration == 0) }
 }

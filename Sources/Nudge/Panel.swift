@@ -22,12 +22,21 @@ final class Panel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    /// Shows at the bottom of the screen the pointer is on.
-    func show(takingKeys: Bool) {
+    private var place = PanelPlace.bottom
+
+    /// The middle of the small panel shown while it works, where the character sets off from.
+    var home: CGPoint {
+        let inset = PanelView.margin + 30
+        return CGPoint(x: frame.midX, y: place == .top ? frame.maxY - inset : frame.minY + inset)
+    }
+
+    /// Shows on the screen the pointer is on.
+    func show(at place: PanelPlace, takingKeys: Bool) {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            setFrame(NSRect(x: area.midX - Self.size.width / 2, y: area.minY, width: Self.size.width, height: Self.size.height), display: true)
+            setFrame(NSRect(x: area.midX - Self.size.width / 2, y: place == .top ? area.maxY - Self.size.height : area.minY, width: Self.size.width, height: Self.size.height), display: true)
         }
+        self.place = place
         takingKeys ? makeKeyAndOrderFront(nil) : orderFrontRegardless()
     }
 }

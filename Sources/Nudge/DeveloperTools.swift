@@ -17,6 +17,7 @@ enum DeveloperTools {
             case "--hear-answer": for path in arguments.dropFirst() { let speech = try await hear(path); print(speech, "=>", SpokenAnswer(speech).map { "\($0)" } ?? "unclear") }
             case "--do": for request in arguments.dropFirst() { await perform(request) }
             case "--snapshots": try snapshots(to: URL(filePath: arguments[1]))
+            case "--demo": try demo(to: URL(filePath: arguments[1]))
             case "--icon": try save(AppIcon().frame(width: 824, height: 824).padding(100), to: URL(filePath: arguments[1]))
             default: print("Unknown option \(arguments[0])")
             }
@@ -95,9 +96,13 @@ enum DeveloperTools {
             Step(action: .type, target: "", text: "Pick up the parcel at 4:30"),
         ]
         let message = [Step(action: .open, target: "Messages", text: ""), Step(action: .click, target: "Send", text: "")]
+        let speech = (0..<Agent.waveLength).map { index -> Float in
+            let time = Double(index)
+            return Float(abs(sin(time * 0.55) * sin(time * 0.17)) * 0.95)
+        }
         let states: [(String, (Agent) -> Void)] = [
             ("1-ready", { $0.show(.ready) }),
-            ("2-listening", { $0.show(.listening, request: "Open Notes and make a new note", level: 0.7) }),
+            ("2-listening", { $0.show(.listening, request: "Open Notes and make a new note", levels: speech) }),
             ("3-thinking", { $0.show(.thinking, request: request) }),
             ("4-review", { $0.show(.review, request: request, steps: steps) }),
             ("5-running", { $0.show(.running, request: request, steps: steps, current: 1) }),
@@ -112,13 +117,32 @@ enum DeveloperTools {
                 let view = PanelView(agent: agent, close: {})
                 try snapshot(view, scheme, to: folder.appending(path: "\(name)-\(scheme).png"))
             }
-            try snapshot(SetupView(onAccessibilityAllowed: {}, done: {}), scheme, to: folder.appending(path: "9-setup-\(scheme).png"))
+            let settings = SettingsView(settings: Settings(), keys: TalkKeyChooser(pause: {}, use: { _ in true }))
+            try snapshot(settings, scheme, to: folder.appending(path: "10-settings-\(scheme).png"))
+            try snapshot(SetupView(talkKey: "right ⌥", onAccessibilityAllowed: {}, done: {}), scheme, to: folder.appending(path: "9-setup-\(scheme).png"))
+        }
+    }
+
+    /// Saves the README's animation as numbered pictures.
+    private static func demo(to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let rate = 20.0
+        let host = NSHostingView(rootView: Demo(time: 0))
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: Demo.size), styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        for index in 0..<Int(Demo.length * rate) {
+            host.rootView = Demo(time: Double(index) / rate)
+            RunLoop.main.run(until: .now + 0.03)
+            guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw Failure("Couldn't draw the demo") }
+            host.cacheDisplay(in: host.bounds, to: image)
+            let file = folder.appending(path: String(format: "%03d.jpg", index))
+            try image.representation(using: .jpeg, properties: [.compressionFactor: 0.92])?.write(to: file)
         }
     }
 
     /// Draws a real window rather than using ImageRenderer, which can't draw text fields.
     private static func snapshot(_ view: some View, _ scheme: ColorScheme, to file: URL) throws {
-        let backdrop = scheme == .dark ? Color(white: 0.16) : Color(white: 0.9)
+        let backdrop = LinearGradient(colors: scheme == .dark ? [Color(white: 0.2), Color(white: 0.1)] : [Color(red: 0.72, green: 0.82, blue: 0.97), Color(red: 0.93, green: 0.86, blue: 0.97)], startPoint: .top, endPoint: .bottom)
         let host = NSHostingView(rootView: view.fixedSize(horizontal: false, vertical: true).background(backdrop))
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)

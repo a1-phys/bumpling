@@ -6,6 +6,7 @@ struct Control {
     let label: String
     let canType: Bool
     let element: AXUIElement
+    var anchor: AXUIElement?  // what to point at when the control itself is hidden, as in a closed menu
 }
 
 struct TargetApp: Sendable {
@@ -71,7 +72,7 @@ actor MacDriver {
             walk(menu) { element, role in
                 if role == "AXMenuItem", children(element).isEmpty, (value(element, "AXEnabled") as? Bool) != false {
                     let title = clean(string(element, "AXTitle"))
-                    if !title.isEmpty { found.append(Control(label: title, canType: false, element: element)) }
+                    if !title.isEmpty { found.append(Control(label: title, canType: false, element: element, anchor: menu)) }
                 }
                 return true
             }
@@ -128,6 +129,18 @@ actor MacDriver {
     private func clean(_ text: String) -> String {
         let visible = text.unicodeScalars.filter { !$0.properties.isDefaultIgnorableCodePoint }
         return String(String.UnicodeScalarView(visible)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Where a control is, measured from the top left of the main screen.
+    func frame(of control: Control) -> CGRect? {
+        let element = control.anchor ?? control.element
+        if control.anchor == nil { AXUIElementPerformAction(element, "AXScrollToVisible" as CFString) }
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let position = value(element, "AXPosition"), let extent = value(element, "AXSize"),
+            CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(extent) == AXValueGetTypeID(),
+            AXValueGetValue(position as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size)
+        else { return nil }
+        return CGRect(origin: origin, size: size)
     }
 
     /// The control the cursor is in, if you can type there.

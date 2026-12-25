@@ -2,10 +2,10 @@ import Foundation
 
 /// A key or shortcut such as "return" or "command shift n".
 public struct KeyPress: Equatable {
-    public enum Modifier: String, CaseIterable {
+    public enum Modifier: String, CaseIterable, Codable {
         case control, option, shift, command
 
-        var symbol: String {
+        public var symbol: String {
             switch self {
             case .control: "⌃"
             case .option: "⌥"

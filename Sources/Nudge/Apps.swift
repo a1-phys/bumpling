@@ -37,17 +37,23 @@ enum Apps {
 }
 
 extension Apps {
-    private static let browsers: Set = [
-        "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "com.microsoft.edgemac", "com.brave.Browser",
-        "company.thebrowser.Browser",
-    ]
+    private static let webPage = URL(string: "https://example.com")!
 
-    /// Searches in the browser you're already using, or your default one.
-    static func searchWeb(for words: String, in app: TargetApp) async throws -> TargetApp {
-        var search = URLComponents(string: "https://www.google.com/search")!
-        search.queryItems = [URLQueryItem(name: "q", value: words)]
-        let current = app.bundleID.flatMap { browsers.contains($0) ? NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) : nil }
-        guard let page = search.url, let browser = current ?? NSWorkspace.shared.urlForApplication(toOpen: page) else {
+    /// Every installed browser, as bundle ID and name.
+    static var browsers: [(id: String, name: String)] {
+        NSWorkspace.shared.urlsForApplications(toOpen: webPage)
+            .compactMap { url in Bundle(url: url)?.bundleIdentifier.map { ($0, name(url)) } }
+            .sorted { $0.1 < $1.1 }
+    }
+
+    static var defaultBrowser: String { NSWorkspace.shared.urlForApplication(toOpen: webPage).map(name) ?? "none" }
+
+    static func isBrowser(_ app: TargetApp) -> Bool { browsers.contains { $0.id == app.bundleID } }
+
+    /// Uses the browser with this bundle ID, or the Mac's default one if it's empty or no longer installed.
+    static func openPage(_ page: URL, in browserID: String) async throws -> TargetApp {
+        let chosen = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browserID)
+        guard let browser = chosen ?? NSWorkspace.shared.urlForApplication(toOpen: webPage) else {
             throw Failure("I can't find a web browser.")
         }
         let opened = try await NSWorkspace.shared.open([page], withApplicationAt: browser, configuration: .init())

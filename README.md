@@ -1,16 +1,16 @@
-<img src="docs/icon.png" width="96" alt="">
+<img src="docs/icon.png" width="110" alt="">
 
 # Nudge
 
 Hold a key, say what you want, and Nudge does it on your Mac.
 
+<img src="docs/demo.gif" width="720" alt="Someone asks for a new note. Nudge's character flies to the New Note button, nudges it, then types the note.">
+
 - "What's 15% of 240?"
 - "Put Jones in the name field, no wait, Smith, and then press Greet."
 - "Make a new note saying pick up the parcel at half past four."
 
-<img src="docs/review.png" width="400" alt="Nudge showing its plan before starting"> <img src="docs/asking.png" width="400" alt="Nudge asking before it presses Send">
-
-It uses the speech recognition and AI model built into macOS, so it's free, needs no account or API key, and your voice and screen never leave your Mac. Web searches open in your browser, so those words go to Google.
+It uses the speech recognition and AI model built into macOS, so it's free, needs no account or API key, and your voice and screen never leave your Mac. Web searches open in your browser, so those words go to the search engine you choose.
 
 ## Install
 
@@ -30,17 +30,20 @@ Nudge then walks you through the two permissions it needs, Accessibility and Mic
 
 | Do this | To |
 |---|---|
-| Hold **right ⌥** | talk |
-| Tap **right ⌥** | type instead, or start the plan on screen |
+| Hold the talk key (**right ⌥** to start with) | talk |
+| Tap it | type instead |
 | **Esc** | stop, or close the panel |
 | **Esc Esc** | quit Nudge completely |
 | **↑** in an empty box | bring back your last request |
 
-The menu bar icon has options to start without showing the plan, to ask before every step, to answer questions by voice, and to open at login.
+Nudge shows what it heard and gets started. Hold the key again at any time to change your mind.
+
+<img src="docs/listening.png" width="400" alt="Nudge listening"> <img src="docs/asking.png" width="400" alt="Nudge asking before it presses Send">
+
+In Settings you can pick a different talk key, browser and search engine, see the plan before it starts, hear answers out loud, and move or hide things.
 
 ## Safety
 
-- You see the plan before anything happens.
 - It always asks before anything that looks risky, such as Send, Delete, Buy, Submit, Quit, or pressing Return outside a search box.
 - Answering those questions by voice is off until you turn it on. Even then you have to hold the talk key, anything unclear counts as no answer, and spending money or typing a card number still needs a click.
 - Clicking or typing anywhere stops it straight away.
@@ -55,7 +58,7 @@ It judges risk by the words on a button, so it can miss one with an unusual labe
 1. **Listen.** `Transcriber` turns speech into text, using the names of your apps and the buttons on screen as hints.
 2. **Plan.** `QuickPlanner` understands simple commands instantly with ordinary code. Anything harder goes to `Planner`, which asks the AI model for a list of steps.
 3. **Check.** `InventionGuard` removes anything you didn't say, and `Safety` decides what needs your approval.
-4. **Act.** `MacDriver` finds the real button through the Accessibility API and presses it directly, so your pointer doesn't move. It doesn't use screenshots.
+4. **Act.** `MacDriver` finds the real button through the Accessibility API and presses it directly, so your pointer doesn't move. It doesn't use screenshots. `Companion` flies the character there first, so you can see what's about to happen.
 
 `Sources/NudgeCore` holds the logic that can be tested without a Mac app running. `Sources/Nudge` is the app.
 

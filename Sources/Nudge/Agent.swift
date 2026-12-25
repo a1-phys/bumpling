@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import NudgeCore
 import Observation
@@ -22,18 +23,24 @@ final class Agent {
         "open", "click", "press", "put", "type", "write", "enter", "scroll down", "search for", "select", "make a new note",
         "remind me to", "take away", "no wait",
     ]
+    static let waveLength = 48
     static let findTimeLimit: TimeInterval = 4  // pages and windows can take a moment to appear
 
     private(set) var phase: Phase = .ready
     private(set) var steps: [Step] = []
     private(set) var current = 0
     private(set) var level: Float = 0
+    private(set) var levels: [Float] = []  // the last few, for drawing a waveform
     private(set) var lastRequest = ""
     private(set) var isHearingAnswer = false
     private(set) var unclearAnswer: String?
     var request = ""
 
-    @ObservationIgnored var settings = Settings()
+    let settings = Settings()
+    @ObservationIgnored var companion: Companion?
+    @ObservationIgnored var willStart: () -> Void = {}
+    @ObservationIgnored private let voice = AVSpeechSynthesizer()
+    @ObservationIgnored private var openedBrowser: String?
     @ObservationIgnored private let driver = MacDriver()
     @ObservationIgnored private var listener: Listener?
     @ObservationIgnored private var work: Task<Void, Never>?
@@ -66,6 +73,8 @@ final class Agent {
     func beginRecording() {
         cancelRecording()
         level = 0
+        levels = []
+        voice.stopSpeaking(at: .immediate)
         let listener = Listener()
         self.listener = listener
         let isAnswer = if case .asking = phase { true } else { false }
@@ -78,9 +87,14 @@ final class Agent {
                     if self.listener === listener, self.phase == .listening || self.phase == .thinking { self.request = text }
                 }
             } onLevel: { level in
-                Task { @MainActor in if self.listener === listener { self.level = level } }
+                Task { @MainActor in if self.listener === listener { self.hear(level) } }
             }
         }
+    }
+
+    private func hear(_ level: Float) {
+        self.level = level
+        levels = Array((levels + [level]).suffix(Self.waveLength))
     }
 
     func cancelRecording() {
@@ -194,7 +208,7 @@ final class Agent {
         try Task.checkCancellation()
         steps = plan
         current = 0
-        if settings.skipsReview { try await runPlan() } else { phase = .review }
+        if settings.showsPlanFirst { phase = .review } else { try await runPlan() }
     }
 
     /// Words on screen that speech recognition should expect.
@@ -211,6 +225,9 @@ final class Agent {
         guard AXIsProcessTrusted() else { throw Failure("Nudge needs Accessibility access. Choose Setup in its menu.") }
         guard var app = TargetApp(NSWorkspace.shared.frontmostApplication) else { throw Failure("No app is open.") }
         phase = .running
+        willStart()
+        companion?.feel(.working)
+        openedBrowser = nil
         for index in steps.indices {
             current = index
             app = try await perform(steps[index], in: app)
@@ -220,6 +237,7 @@ final class Agent {
         let result = app.bundleID == Self.calculator ? await driver.texts(of: app).last : nil
         try Task.checkCancellation()
         phase = .done(result.map { "The answer is \($0)" } ?? "Done")
+        if let result, settings.saysAnswers { voice.speak(AVSpeechUtterance(string: result)) }
     }
 
     /// Does one step and returns the app that the next step should use.
@@ -227,16 +245,21 @@ final class Agent {
         if step.action == .open {
             let url = try Apps.find(step.target)
             try await askIfNeeded(step, label: Apps.name(url))
-            return try await ready(Apps.open(url))
+            let opened = try await ready(Apps.open(url))
+            if Apps.isBrowser(opened) { openedBrowser = opened.bundleID }
+            return opened
         }
         if step.action == .search {
             try await askIfNeeded(step, label: "")
-            return try await ready(Apps.searchWeb(for: step.text, in: app))
+            // "Open Safari and search for…" means in Safari, whatever the usual browser is.
+            let page = settings.searchEngine.url(for: step.text)
+            return try await ready(Apps.openPage(page, in: openedBrowser ?? settings.browser))
         }
         try checkAllowed(app)
         switch step.action {
         case .click:
             let control = try await find(step.target, in: app, toType: false)
+            await companion?.nudge(driver.frame(of: control))
             try await askIfNeeded(step, label: control.label)
             try await driver.click(control)
         case .type:
@@ -244,11 +267,13 @@ final class Agent {
                 try await driver.focus(find(step.target, in: app, toType: true))
             }
             try await waitForCursor(in: app)
+            if let field = await driver.focusedField(of: app) { await companion?.nudge(driver.frame(of: field)) }
             try await askIfNeeded(step, label: "")
             try await driver.type(step.text, in: app)
         case .key:
             guard let press = KeyPress(step.target) else { throw Failure("I don't know the key \(step.target).") }
             let field = await driver.focusedField(of: app)
+            await companion?.nudge(nil, keys: press.name)
             try await askIfNeeded(step, label: "", inSearch: field.map { Safety.isSearch($0.label) } ?? false)
             try await driver.press(press, in: app)
         case .open, .search:
@@ -312,10 +337,12 @@ final class Agent {
         guard let reason = risk ?? (settings.asksEveryStep ? "You asked me to check every step." : nil) else { return }
         let canAnswerByVoice = settings.takesSpokenAnswers && !Safety.needsClick(step, label: label)
         phase = .asking(Question(reason: reason, canAnswerByVoice: canAnswerByVoice))
+        companion?.feel(.asking)
         let allowed = await withCheckedContinuation { answer = $0 }
         try Task.checkCancellation()
         guard allowed else { throw Failure("Stopped. Nothing else was done.") }
         phase = .running
+        companion?.feel(.working)
         try await Task.sleep(for: .milliseconds(150))
     }
 
@@ -337,12 +364,13 @@ final class Agent {
     // MARK: Previews
 
     /// Puts the interface in a given state, for taking pictures of it.
-    func show(_ phase: Phase, request: String = "", steps: [Step] = [], current: Int = 0, level: Float = 0) {
+    func show(_ phase: Phase, request: String = "", steps: [Step] = [], current: Int = 0, levels: [Float] = []) {
         self.phase = phase
         self.request = request
         lastRequest = request
         self.steps = steps
         self.current = current
-        self.level = level
+        self.levels = levels
+        level = levels.last ?? 0
     }
 }
