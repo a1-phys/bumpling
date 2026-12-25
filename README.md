@@ -33,12 +33,13 @@ Nudge then walks you through the two permissions it needs, Accessibility and Mic
 | **Esc Esc** | quit Nudge completely |
 | **↑** in an empty box | bring back your last request |
 
-The menu bar icon has options to start without showing the plan, to ask before every step, and to open at login.
+The menu bar icon has options to start without showing the plan, to ask before every step, to answer questions by voice, and to open at login.
 
 ## Safety
 
 - You see the plan before anything happens.
 - It always asks before anything that looks risky, such as Send, Delete, Buy, Submit, Quit, or pressing Return outside a search box.
+- Answering those questions by voice is off until you turn it on. Even then you have to hold the talk key, anything unclear counts as no answer, and spending money or typing a card number still needs a click.
 - Clicking or typing anywhere stops it straight away.
 - It never controls password managers, Terminal, System Settings and similar apps, and never types in password fields.
 - It can only type words you said. A test request to "open calendar" once made the AI invent a meeting with a "John Doe", so ordinary code now cuts anything made up.

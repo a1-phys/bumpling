@@ -14,7 +14,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             if !agent.steps.isEmpty && showsSteps { StepList(steps: agent.steps, current: agent.current, phase: agent.phase) }
-            if case .asking(let reason) = agent.phase { question(reason) }
+            if case .asking(let question) = agent.phase { warning(question.reason) }
             footer
         }
         .padding(18)
@@ -41,7 +41,7 @@ struct PanelView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
-            Orb(phase: agent.phase, level: agent.level)
+            Orb(phase: agent.phase, level: agent.level, isHearingAnswer: agent.isHearingAnswer)
             Group {
                 switch agent.phase {
                 case .ready, .review: requestField
@@ -78,7 +78,7 @@ struct PanelView: View {
             }
     }
 
-    private func question(_ reason: String) -> some View {
+    private func warning(_ reason: String) -> some View {
         Label(reason, systemImage: "exclamationmark.triangle.fill")
             .font(.callout)
             .symbolRenderingMode(.multicolor)
@@ -118,6 +118,12 @@ struct PanelView: View {
         .frame(minHeight: 28)
     }
 
+    private var answerHint: String {
+        if agent.isHearingAnswer { return "Say yes or no, then let go" }
+        guard let unclear = agent.unclearAnswer else { return "Hold right ⌥ and say yes or no" }
+        return unclear.isEmpty ? "I didn't hear that. Try again" : "I heard “\(unclear)”. Say yes or no"
+    }
+
     private var hint: String {
         switch agent.phase {
         case .ready: "Hold right ⌥ to talk · Esc to close · Esc Esc to quit"
@@ -125,7 +131,7 @@ struct PanelView: View {
         case .thinking: "Working out the steps"
         case .review: "Tap right ⌥ to start, or edit it"
         case .running: "Click or type anywhere to stop"
-        case .asking: "Only you can allow this"
+        case .asking(let question): question.canAnswerByVoice ? answerHint : "Click a button to answer"
         case .done: "Hold right ⌥ to ask for something else"
         case .failed: ""
         }
@@ -175,6 +181,7 @@ struct StepList: View {
 struct Orb: View {
     let phase: Agent.Phase
     let level: Float
+    let isHearingAnswer: Bool
 
     var body: some View {
         ZStack {
@@ -183,6 +190,7 @@ struct Orb: View {
             case .listening: bars
             case .thinking: Image(systemName: "ellipsis").symbolEffect(.variableColor.iterative)
             case .running: Image(systemName: "cursorarrow").symbolEffect(.pulse)
+            case .asking where isHearingAnswer: bars
             case .asking: Image(systemName: "questionmark")
             case .done: Image(systemName: "checkmark")
             case .failed: Image(systemName: "exclamationmark")

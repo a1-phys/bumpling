@@ -7,9 +7,14 @@ import Observation
 final class Agent {
     enum Phase: Equatable {
         case ready, listening, thinking, review, running
-        case asking(String)  // why this step needs a yes
+        case asking(Question)
         case done(String)
         case failed(String)
+    }
+
+    struct Question: Equatable {
+        let reason: String
+        let canAnswerByVoice: Bool
     }
 
     static let calculator = "com.apple.calculator"
@@ -24,12 +29,15 @@ final class Agent {
     private(set) var current = 0
     private(set) var level: Float = 0
     private(set) var lastRequest = ""
+    private(set) var isHearingAnswer = false
+    private(set) var unclearAnswer: String?
     var request = ""
 
     @ObservationIgnored var settings = Settings()
     @ObservationIgnored private let driver = MacDriver()
     @ObservationIgnored private var listener: Listener?
     @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var hearing: Task<Void, Never>?
     @ObservationIgnored private var answer: CheckedContinuation<Bool, Never>?
 
     var isWorking: Bool {
@@ -112,9 +120,57 @@ final class Agent {
     }
 
     func allow(_ allowed: Bool) {
+        stopHearingAnswer()
+        unclearAnswer = nil
         let answer = self.answer
         self.answer = nil
         answer?.resume(returning: allowed)
+    }
+
+    // MARK: Answering by voice
+
+    func startHearingAnswer() {
+        guard case .asking(let question) = phase, question.canAnswerByVoice else { return }
+        stopHearingAnswer()
+        unclearAnswer = nil
+        level = 0
+        isHearingAnswer = true
+        let listener = Listener()
+        self.listener = listener
+        hearing = Task {
+            do {
+                try await listener.start(hints: { ["yes", "no", "allow", "stop"] }) { _ in
+                } onLevel: { level in
+                    Task { @MainActor in if self.listener === listener { self.level = level } }
+                }
+            } catch {
+                if self.listener === listener { stopHearingAnswer() }
+            }
+        }
+    }
+
+    func finishHearingAnswer() {
+        guard isHearingAnswer, let listener else { return }
+        let starting = hearing
+        hearing = Task {
+            await starting?.value
+            let speech = (try? await listener.finish()) ?? ""
+            // If they clicked a button meanwhile, this answer belongs to a question that's gone.
+            guard self.listener === listener else { return }
+            switch SpokenAnswer(speech) {
+            case .yes: allow(true)
+            case .no: allow(false)
+            case nil:
+                stopHearingAnswer()
+                unclearAnswer = speech
+            }
+        }
+    }
+
+    func stopHearingAnswer() {
+        guard isHearingAnswer else { return }
+        isHearingAnswer = false
+        cancelListening()
     }
 
     // MARK: Planning
@@ -243,7 +299,8 @@ final class Agent {
         try Task.checkCancellation()
         let risk = Safety.reasonToAsk(step, label: label, afterSearch: inSearch)
         guard let reason = risk ?? (settings.asksEveryStep ? "You asked me to check every step." : nil) else { return }
-        phase = .asking(reason)
+        let canAnswerByVoice = settings.takesSpokenAnswers && !Safety.needsClick(step, label: label)
+        phase = .asking(Question(reason: reason, canAnswerByVoice: canAnswerByVoice))
         let allowed = await withCheckedContinuation { answer = $0 }
         try Task.checkCancellation()
         guard allowed else { throw Failure("Stopped. Nothing else was done.") }

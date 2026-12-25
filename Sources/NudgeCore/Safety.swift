@@ -28,6 +28,9 @@ public enum Safety {
         "confirm", "accept", "agree", "allow", "install", "uninstall",
         "quit", "close", "shutdown", "restart", "logout", "signout", "block",
     ]
+    static let moneyWords: Set = [
+        "buy", "purchase", "pay", "order", "checkout", "subscribe", "book", "transfer", "bid", "donate",
+    ]
     static let riskyPhrases = ["log out", "sign out", "shut down", "check out", "don t save", "place order", "empty"]
     static let riskyShortcuts: Set = ["q", "w", "delete", "return"]
 
@@ -52,6 +55,13 @@ public enum Safety {
         case .click:
             return isRisky(label) || isRisky(step.target) ? "This might be hard to undo." : nil
         }
+    }
+
+    /// Spending money or typing something secret always needs a real click, even when voice answers are on.
+    public static func needsClick(_ step: Step, label: String) -> Bool {
+        let words = (label + " " + step.target).lowercased().split { !$0.isLetter }.map(String.init)
+        let isMoney = !moneyWords.isDisjoint(with: words) || words.joined(separator: " ").contains("check out")
+        return step.action == .type ? looksSensitive(step.text) : isMoney
     }
 
     static func isRisky(_ label: String) -> Bool {

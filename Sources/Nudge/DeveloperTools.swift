@@ -14,6 +14,7 @@ enum DeveloperTools {
             case "--hear": for path in arguments.dropFirst() { print(try await hear(path)) }
             case "--hear-and-plan": for path in arguments.dropFirst() { await printPlan(try await hear(path)) }
             case "--hear-and-do": for path in arguments.dropFirst() { await perform(try await hear(path)) }
+            case "--hear-answer": for path in arguments.dropFirst() { let speech = try await hear(path); print(speech, "=>", SpokenAnswer(speech).map { "\($0)" } ?? "unclear") }
             case "--do": for request in arguments.dropFirst() { await perform(request) }
             case "--snapshots": try snapshots(to: URL(filePath: arguments[1]))
             case "--icon": try save(AppIcon().frame(width: 824, height: 824).padding(100), to: URL(filePath: arguments[1]))
@@ -71,8 +72,8 @@ enum DeveloperTools {
             try? await Task.sleep(for: .milliseconds(100))
             switch agent.phase {
             case .review: agent.start()
-            case .asking(let reason):
-                print("    asked first: \(agent.steps[agent.current].summary) (\(reason))")
+            case .asking(let question):
+                print("    asked first: \(agent.steps[agent.current].summary) (\(question.reason))")
                 agent.allow(false)
                 try? await Task.sleep(for: .milliseconds(300))
             case .done(let message), .failed(let message):
@@ -100,7 +101,7 @@ enum DeveloperTools {
             ("3-thinking", { $0.show(.thinking, request: request) }),
             ("4-review", { $0.show(.review, request: request, steps: steps) }),
             ("5-running", { $0.show(.running, request: request, steps: steps, current: 1) }),
-            ("6-asking", { $0.show(.asking("This might be hard to undo."), request: "Send my message", steps: message, current: 1) }),
+            ("6-asking", { $0.show(.asking(.init(reason: "This might be hard to undo.", canAnswerByVoice: true)), request: "Send my message", steps: message, current: 1) }),
             ("7-done", { $0.show(.done("The answer is 84")) }),
             ("8-failed", { $0.show(.failed("I can't find “New Note” in Notes."), request: request, steps: steps, current: 1) }),
         ]

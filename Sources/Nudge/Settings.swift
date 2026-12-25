@@ -13,6 +13,12 @@ struct Settings {
         nonmutating set { UserDefaults.standard.set(newValue, forKey: "asksEveryStep") }
     }
 
+    /// Off unless the person turns it on.
+    var takesSpokenAnswers: Bool {
+        get { UserDefaults.standard.bool(forKey: "takesSpokenAnswers") }
+        nonmutating set { UserDefaults.standard.set(newValue, forKey: "takesSpokenAnswers") }
+    }
+
     var opensAtLogin: Bool { SMAppService.mainApp.status == .enabled }
 
     func setOpensAtLogin(_ on: Bool) throws {

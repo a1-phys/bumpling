@@ -172,3 +172,21 @@ func key(_ target: String) -> Step { Step(action: .key, target: target, text: ""
         #expect(QuickPlanner.plan(request) == nil)
     }
 }
+
+@Suite struct SpokenAnswerTests {
+    @Test(arguments: ["Yes.", "yeah", "Yes, do it", "Go ahead", "allow it", "yes please"])
+    func hearsYes(speech: String) { #expect(SpokenAnswer(speech) == .yes) }
+
+    @Test(arguments: ["No", "nope", "Stop!", "don't", "Don’t do it", "yes, no wait", "do not allow it", "cancel that"])
+    func hearsNo(speech: String) { #expect(SpokenAnswer(speech) == .no) }
+
+    @Test(arguments: ["", "yesterday", "yes and delete the rest", "it", "go", "do", "what does that mean"])
+    func leavesAnythingElseUnanswered(speech: String) { #expect(SpokenAnswer(speech) == nil) }
+
+    @Test func spendingMoneyAlwaysNeedsAClick() {
+        #expect(Safety.needsClick(click("continue"), label: "Buy Now"))
+        #expect(Safety.needsClick(click("pay"), label: "Continue"))
+        #expect(Safety.needsClick(Step(action: .type, target: "", text: "4242 4242 4242 4242"), label: ""))
+        #expect(!Safety.needsClick(click("send"), label: "Send"))
+    }
+}
