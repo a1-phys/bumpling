@@ -207,7 +207,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func present(_ window: NSWindow?) {
-        NSApp.activate()
+        // A menu bar app that only asks politely can end up with its window behind the others.
+        NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        window?.orderFrontRegardless()
     }
 }
