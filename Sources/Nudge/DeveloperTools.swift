@@ -101,6 +101,7 @@ enum DeveloperTools {
             return Float(abs(sin(time * 0.55) * sin(time * 0.17)) * 0.95)
         }
         let states: [(String, (Agent) -> Void)] = [
+            ("0-resting", { $0.isResting = true }),
             ("1-ready", { $0.show(.ready) }),
             ("2-listening", { $0.show(.listening, request: "Open Notes and make a new note", levels: speech) }),
             ("3-thinking", { $0.show(.thinking, request: request) }),

@@ -43,6 +43,10 @@ struct SettingsView: View {
                 Picker("Show Nudge at the", selection: $settings.place) {
                     ForEach(PanelPlace.allCases) { Text($0.rawValue).tag($0) }
                 }
+                Toggle(isOn: $settings.staysOpen) {
+                    Text("Keep Nudge on screen")
+                    Text("Leaves its face there until you click its cross. It still only listens while you hold the talk key.")
+                }
                 Toggle("Fly to what it's pressing", isOn: Binding { !settings.hidesCharacter } set: { settings.hidesCharacter = !$0 })
                 Toggle("Open at login", isOn: login)
                 if let loginProblem { Text(loginProblem).font(.callout).foregroundStyle(.red) }
@@ -50,7 +54,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .tint(.violet)
-        .frame(width: 470, height: 700)
+        .frame(width: 470, height: 760)
         .alert("Let your voice allow risky steps?", isPresented: $isConfirmingVoice) {
             Button("Turn On") { settings.takesSpokenAnswers = true }
             Button("Cancel", role: .cancel) {}

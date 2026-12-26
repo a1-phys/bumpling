@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")"
 swift build -c release
 
-app=build/Nudge.app
+# Built to one side, so a problem never leaves you with a half-finished app.
+app=build/unfinished/Nudge.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" build/AppIcon.iconset
 cp .build/release/Nudge "$app/Contents/MacOS/"
@@ -21,4 +22,8 @@ iconutil -c icns build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
 certificate="Nudge Local Signing"
 security find-certificate -c "$certificate" >/dev/null 2>&1 || certificate=-
 codesign --force --sign "$certificate" "$app"
-echo "Built $app"
+codesign --verify "$app"
+
+rm -rf build/Nudge.app
+mv "$app" build/Nudge.app
+echo "Built build/Nudge.app"

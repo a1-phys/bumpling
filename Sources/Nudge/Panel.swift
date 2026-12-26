@@ -15,7 +15,7 @@ final class Panel: NSPanel {
         level = .statusBar
         hidesOnDeactivate = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let host = NSHostingView(rootView: view)
+        let host = FirstClickView(rootView: view)
         host.sizingOptions = []
         contentView = host
     }
@@ -39,4 +39,9 @@ final class Panel: NSPanel {
         self.place = place
         takingKeys ? makeKeyAndOrderFront(nil) : orderFrontRegardless()
     }
+}
+
+/// Lets the first click press a button. Normally it would only select the panel, and Stop shouldn't need two clicks.
+private final class FirstClickView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

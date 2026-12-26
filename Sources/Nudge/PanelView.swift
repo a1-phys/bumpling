@@ -5,25 +5,30 @@ struct PanelView: View {
     static let margin: CGFloat = 36
     @Bindable var agent: Agent
     let close: () -> Void
+    var open: () -> Void = {}
+    var turnOff: () -> Void = {}
     @FocusState private var isTyping: Bool
     @State private var selection: TextSelection?
 
     var body: some View {
         Group {
-            if agent.phase == .running { runningPill } else { card }
+            if agent.isResting { restingFace } else if agent.phase == .running { runningPill } else { card }
         }
         .background(.ultraThinMaterial, in: shape)
         .background(Color.night.opacity(0.82), in: shape)
         .overlay(GlowingEdge(shape: shape, mood: mood, isBright: isBusy))
-        .shadow(color: .black.opacity(0.4), radius: 24, y: 10)
+        .shadow(color: .black.opacity(0.4), radius: agent.isResting ? 10 : 24, y: agent.isResting ? 4 : 10)
+        .overlay(alignment: .topTrailing) { if agent.isResting { turnOffButton } }
         .padding(Self.margin)
         .frame(maxHeight: .infinity, alignment: agent.settings.place == .top ? .top : .bottom)
         .environment(\.colorScheme, .dark)
         .animation(.spring(duration: 0.4, bounce: 0.22), value: agent.phase)
-        .onChange(of: agent.phase, initial: true) { isTyping = agent.phase == .ready || agent.phase == .review }
+        .animation(.spring(duration: 0.4, bounce: 0.22), value: agent.isResting)
+        .onChange(of: agent.phase, initial: true) { focusField() }
+        .onChange(of: agent.isResting) { focusField() }
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: agent.phase == .running ? 30 : 28, style: .continuous) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: agent.isResting || agent.phase == .running ? 30 : 28, style: .continuous) }
     private var mood: Mood { agent.isHearingAnswer ? .listening : Mood(agent.phase) }
 
     private var isBusy: Bool {
@@ -31,6 +36,33 @@ struct PanelView: View {
         case .listening, .thinking, .working, .asking: true
         default: false
         }
+    }
+
+    private func focusField() { isTyping = !agent.isResting && (agent.phase == .ready || agent.phase == .review) }
+
+    // MARK: Between requests
+
+    private var restingFace: some View {
+        Button(action: open) {
+            Buddy(mood: .calm).frame(width: 60, height: 60).contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .help("Click to type, or hold \(key) to talk")
+        .accessibilityLabel("Ask Nudge")
+    }
+
+    private var turnOffButton: some View {
+        Button("Hide Nudge", systemImage: "xmark", action: turnOff)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .font(.system(size: 8, weight: .heavy))
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(width: 19, height: 19)
+            .background(Color.night, in: .circle)
+            .overlay(Circle().strokeBorder(.white.opacity(0.3)))
+            .contentShape(.circle)
+            .offset(x: 4, y: -4)
+            .help("Stop keeping Nudge on screen")
     }
 
     // MARK: While it works
@@ -95,6 +127,17 @@ struct PanelView: View {
             .font(.system(size: 17, weight: .semibold, design: .rounded))
             .lineLimit(1...4)
             .frame(maxWidth: .infinity, alignment: .leading)
+            Button(agent.settings.staysOpen ? "Stop keeping on screen" : "Keep on screen", systemImage: agent.settings.staysOpen ? "pin.fill" : "pin") {
+                agent.settings.staysOpen.toggle()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(agent.settings.staysOpen ? AnyShapeStyle(Color.mint) : AnyShapeStyle(.white.opacity(0.6)))
+            .frame(width: 26, height: 26)
+            .background(.white.opacity(0.08), in: .circle)
+            .contentShape(.circle)
+            .help(agent.settings.staysOpen ? "Nudge stays on screen" : "Keep Nudge on screen")
             Button("Close", systemImage: "xmark", action: close)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
@@ -111,6 +154,7 @@ struct PanelView: View {
             .textFieldStyle(.plain)
             .tint(.mint)
             .focused($isTyping)
+            .onAppear { Task { focusField() } }  // it can't take the cursor until it exists
             .onChange(of: isTyping) {
                 // macOS selects everything when a field gets the cursor, so one stray letter would wipe the request.
                 if isTyping { Task { selection = TextSelection(insertionPoint: agent.request.endIndex) } }

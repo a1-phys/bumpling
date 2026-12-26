@@ -36,6 +36,8 @@ final class Settings {
     var asksEveryStep: Bool { didSet { Self.store.set(asksEveryStep, forKey: "asksEveryStep") } }
     var takesSpokenAnswers: Bool { didSet { Self.store.set(takesSpokenAnswers, forKey: "takesSpokenAnswers") } }
     var saysAnswers: Bool { didSet { Self.store.set(saysAnswers, forKey: "saysAnswers") } }
+    /// Leaves the character on screen between requests, until it's turned off.
+    var staysOpen: Bool { didSet { Self.store.set(staysOpen, forKey: "staysOpen") } }
     var hidesCharacter: Bool { didSet { Self.store.set(hidesCharacter, forKey: "hidesCharacter") } }
     /// A browser's bundle ID, or empty for the Mac's default.
     var browser: String { didSet { Self.store.set(browser, forKey: "browser") } }
@@ -49,6 +51,7 @@ final class Settings {
         asksEveryStep = store.bool(forKey: "asksEveryStep")
         takesSpokenAnswers = store.bool(forKey: "takesSpokenAnswers")
         saysAnswers = store.bool(forKey: "saysAnswers")
+        staysOpen = store.bool(forKey: "staysOpen")
         hidesCharacter = store.bool(forKey: "hidesCharacter")
         browser = store.string(forKey: "browser") ?? ""
         searchEngine = store.string(forKey: "searchEngine").flatMap(SearchEngine.init) ?? .google

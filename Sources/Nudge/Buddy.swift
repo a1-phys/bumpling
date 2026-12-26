@@ -8,11 +8,14 @@ struct Buddy: View {
     @Environment(\.accessibilityReduceMotion) private var isStill
 
     var body: some View {
-        TimelineView(.animation(paused: isStill)) { timeline in
+        TimelineView(.animation(minimumInterval: isBusy ? nil : 1 / 15, paused: isStill)) { timeline in
             BuddyFrame(mood: mood, level: level, looking: looking, time: timeline.date.timeIntervalSinceReferenceDate)
         }
         .accessibilityHidden(true)
     }
+
+    /// It can sit on screen all day, so it only moves at full speed when something is happening.
+    private var isBusy: Bool { ![.calm, .happy, .sad].contains(mood) }
 }
 
 /// The character at one moment. Everything depends only on `time`, so it can also be drawn frame by frame.
@@ -28,10 +31,13 @@ struct BuddyFrame: View {
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             let body = blob(center: center, radius: radius)
 
-            var glow = context
-            glow.addFilter(.blur(radius: radius * 0.3))
-            glow.opacity = 0.65 + Double(level) * 0.35
-            glow.fill(body, with: .color(mood.colors[1]))
+            // Gradients rather than blurs, which are far too much work for something that's always on screen.
+            let halo = radius * 1.6
+            let light = mood.colors[1].opacity(0.6 + Double(level) * 0.35)
+            context.fill(
+                Path(ellipseIn: CGRect(x: center.x - halo, y: center.y - halo, width: halo * 2, height: halo * 2)),
+                with: .radialGradient(
+                    Gradient(colors: [light, light.opacity(0.3), .clear]), center: center, startRadius: radius * 0.85, endRadius: halo))
 
             context.fill(
                 body,
@@ -62,9 +68,11 @@ struct BuddyFrame: View {
     private func shine(in context: GraphicsContext, body: Path, center: CGPoint, radius: CGFloat) {
         var light = context
         light.clip(to: body)
-        light.addFilter(.blur(radius: radius * 0.22))
-        let spot = CGRect(x: center.x - radius * 0.8, y: center.y - radius * 1.05, width: radius * 1.2, height: radius * 0.8)
-        light.fill(Path(ellipseIn: spot), with: .color(.white.opacity(0.55)))
+        let spot = CGPoint(x: center.x - radius * 0.3, y: center.y - radius * 0.72)
+        light.fill(
+            body,
+            with: .radialGradient(
+                Gradient(colors: [.white.opacity(0.6), .white.opacity(0)]), center: spot, startRadius: 0, endRadius: radius * 0.85))
     }
 
     private func eyes(in context: GraphicsContext, center: CGPoint, radius: CGFloat) {

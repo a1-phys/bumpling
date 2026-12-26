@@ -35,6 +35,7 @@ final class Agent {
     private(set) var isHearingAnswer = false
     private(set) var unclearAnswer: String?
     var request = ""
+    var isResting = false  // shrunk to just its face, waiting on screen
 
     let settings = Settings()
     @ObservationIgnored var companion: Companion?

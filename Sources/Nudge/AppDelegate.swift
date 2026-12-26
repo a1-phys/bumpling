@@ -12,7 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var setupWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private var canQuit = false
-    private lazy var panel = Panel(PanelView(agent: agent) { [weak self] in self?.close() })
+    private lazy var panel = Panel(
+        PanelView(
+            agent: agent, close: { [weak self] in self?.close() }, open: { [weak self] in self?.openToType() },
+            turnOff: { [weak self] in self?.agent.settings.staysOpen = false }))
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         addEditMenu()
@@ -23,7 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         agent.companion = companion
         agent.willStart = { [weak self] in self?.sendCompanion() }
         followPhase()
-        if !SetupView.isComplete { showSetup() }
+        followStaysOpen()
+        if !SetupView.isComplete { showSetup() } else if agent.settings.staysOpen { rest() }
     }
 
     /// Opening Nudge again from Finder would otherwise seem to do nothing.
@@ -42,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         watcher.onTalkHeld = { [weak self] in
             guard let self else { return }
+            agent.isResting = false
             isAsking ? agent.startHearingAnswer() : agent.startListening()
             panel.show(at: agent.settings.place, takingKeys: false)
         }
@@ -61,8 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         watcher.onEscape = { [weak self] in
             guard let self else { return }
-            canQuit = panel.isVisible
-            guard panel.isVisible else { return }
+            // While it's only resting on screen, Esc is meant for the app you're using.
+            canQuit = panel.isVisible && !agent.isResting
+            guard canQuit else { return }
             agent.isWorking ? agent.stop() : close()
         }
         // Only quits if the first press was meant for Nudge, so double Esc in other apps is safe.
@@ -70,6 +76,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher.onTakeover = { [weak self] in
             guard let self else { return }
             if agent.phase == .running { agent.stop("You took over, so I stopped.") }
+            // Clicking away from an empty box puts it back to rest.
+            if agent.settings.staysOpen, panel.isVisible, !agent.isResting, agent.phase == .ready, agent.request.isEmpty { rest() }
         }
     }
 
@@ -80,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Panel
 
     @objc private func openToType() {
+        agent.isResting = false
         if agent.isWorking { return panel.show(at: agent.settings.place, takingKeys: true) }
         agent.reset()
         panel.show(at: agent.settings.place, takingKeys: true)
@@ -87,7 +96,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func close() {
         agent.reset()
+        agent.settings.staysOpen ? rest() : panel.orderOut(nil)
+    }
+
+    /// Shrinks to just the face. Hiding first gives the keyboard back to the app underneath.
+    private func rest() {
         panel.orderOut(nil)
+        agent.isResting = true
+        panel.show(at: agent.settings.place, takingKeys: false)
+    }
+
+    private func followStaysOpen() {
+        withObservationTracking {
+            _ = agent.settings.staysOpen
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.followStaysOpen()
+                if self.agent.settings.staysOpen {
+                    if !self.panel.isVisible { self.rest() }
+                } else if self.agent.isResting {
+                    self.agent.isResting = false
+                    self.panel.orderOut(nil)
+                }
+            }
+        }
     }
 
     private func sendCompanion() {
