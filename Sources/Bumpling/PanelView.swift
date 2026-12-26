@@ -1,4 +1,4 @@
-import NudgeCore
+import BumplingCore
 import SwiftUI
 
 struct PanelView: View {
@@ -48,11 +48,11 @@ struct PanelView: View {
         }
         .buttonStyle(.plain)
         .help("Click to type, or hold \(key) to talk")
-        .accessibilityLabel("Ask Nudge")
+        .accessibilityLabel("Ask Bumpling")
     }
 
     private var turnOffButton: some View {
-        Button("Hide Nudge", systemImage: "xmark", action: turnOff)
+        Button("Hide Bumpling", systemImage: "xmark", action: turnOff)
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
             .font(.system(size: 8, weight: .heavy))
@@ -62,7 +62,7 @@ struct PanelView: View {
             .overlay(Circle().strokeBorder(.white.opacity(0.3)))
             .contentShape(.circle)
             .offset(x: 4, y: -4)
-            .help("Stop keeping Nudge on screen")
+            .help("Stop keeping Bumpling on screen")
     }
 
     // MARK: While it works
@@ -137,7 +137,7 @@ struct PanelView: View {
             .frame(width: 26, height: 26)
             .background(.white.opacity(0.08), in: .circle)
             .contentShape(.circle)
-            .help(agent.settings.staysOpen ? "Nudge stays on screen" : "Keep Nudge on screen")
+            .help(agent.settings.staysOpen ? "Bumpling stays on screen" : "Keep Bumpling on screen")
             Button("Close", systemImage: "xmark", action: close)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
@@ -229,7 +229,7 @@ struct PanelView: View {
     }
 }
 
-/// A line of light around the panel that moves while Nudge is busy.
+/// A line of light around the panel that moves while Bumpling is busy.
 private struct GlowingEdge: View {
     let shape: RoundedRectangle
     let mood: Mood

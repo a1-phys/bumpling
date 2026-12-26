@@ -1,8 +1,8 @@
 import AVFoundation
-import NudgeCore
+import BumplingCore
 import SwiftUI
 
-/// Command line tools for testing Nudge without its interface.
+/// Command line tools for testing Bumpling without its interface.
 @MainActor
 enum DeveloperTools {
     static func run(_ arguments: [String]) async {

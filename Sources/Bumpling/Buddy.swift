@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Nudge's character: a soft blob of light with eyes.
+/// Bumpling's character: a soft blob of light with eyes.
 struct Buddy: View {
     let mood: Mood
     var level: Float = 0

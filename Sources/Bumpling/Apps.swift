@@ -1,5 +1,5 @@
 import AppKit
-import NudgeCore
+import BumplingCore
 
 /// Finds and opens installed apps.
 @MainActor
@@ -28,7 +28,7 @@ enum Apps {
 
     static func open(_ url: URL) async throws -> TargetApp {
         if let blocked = Safety.blockedApp(Bundle(url: url)?.bundleIdentifier) {
-            throw Failure("Nudge never controls \(blocked), to keep you safe.")
+            throw Failure("Bumpling never controls \(blocked), to keep you safe.")
         }
         let app = try await NSWorkspace.shared.openApplication(at: url, configuration: .init())
         guard let target = TargetApp(app) else { throw Failure("\(name(url)) didn't open.") }

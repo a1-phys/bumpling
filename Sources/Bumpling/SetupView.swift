@@ -20,11 +20,11 @@ struct SetupView: View {
             HStack(spacing: 14) {
                 AppIcon().frame(width: 60, height: 60)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Welcome to Nudge").font(.title2.bold())
+                    Text("Welcome to Bumpling").font(.title2.bold())
                     Text("Say what you want done, and it does it.").foregroundStyle(.secondary)
                 }
             }
-            row("Control your apps", "Lets Nudge read and press buttons in the app you're using.", isDone: canControl) {
+            row("Control your apps", "Lets Bumpling read and press buttons in the app you're using.", isDone: canControl) {
                 AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
             }
             row("Hear you", "Only listens while you hold the talk key.", isDone: canHear) {

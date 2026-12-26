@@ -1,4 +1,4 @@
-import NudgeCore
+import BumplingCore
 import SwiftUI
 
 /// The animation in the README, drawn frame by frame from the app's real views over a made-up notes app.

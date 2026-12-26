@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Until 1.0, anything can still change.
 
+## 0.4.0 - 2026-12-26
+
+### Changed
+- Nudge is now called Bumpling, because another Mac app already uses the old name. macOS sees it as a new app, so it asks for permissions again.
+
 ## 0.3.0 - 2026-12-26
 
 ### Added

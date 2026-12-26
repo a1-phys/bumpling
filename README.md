@@ -1,10 +1,10 @@
 <img src="docs/icon.png" width="110" alt="">
 
-# Nudge
+# Bumpling
 
-Hold a key, say what you want, and Nudge does it on your Mac.
+Hold a key, say what you want, and Bumpling does it on your Mac.
 
-<img src="docs/demo.gif" width="720" alt="Someone asks for a new note. Nudge's character flies to the New Note button, nudges it, then types the note.">
+<img src="docs/demo.gif" width="720" alt="Someone asks for a new note. Bumpling's character flies to the New Note button, bumps into it, then types the note.">
 
 - "What's 15% of 240?"
 - "Put Jones in the name field, no wait, Smith, and then press Greet."
@@ -19,12 +19,12 @@ You need an Apple silicon Mac on macOS 26 or later with Apple Intelligence turne
 ```bash
 sh make-certificate.sh   # once
 sh build.sh
-open build/Nudge.app
+open build/Bumpling.app
 ```
 
-Nudge then walks you through the two permissions it needs, Accessibility and Microphone.
+Bumpling then walks you through the two permissions it needs, Accessibility and Microphone.
 
-`make-certificate.sh` adds a signing certificate to your keychain that exists only on your Mac. With it, macOS keeps those permissions when you rebuild Nudge. Without it, you have to remove Nudge from the lists and add it again after every build.
+`make-certificate.sh` adds a signing certificate to your keychain that exists only on your Mac. With it, macOS keeps those permissions when you rebuild Bumpling. Without it, you have to remove Bumpling from the lists and add it again after every build.
 
 ## Use it
 
@@ -33,12 +33,12 @@ Nudge then walks you through the two permissions it needs, Accessibility and Mic
 | Hold the talk key (**right ⌥** to start with) | talk |
 | Tap it | type instead |
 | **Esc** | stop, or close the panel |
-| **Esc Esc** | quit Nudge completely |
+| **Esc Esc** | quit Bumpling completely |
 | **↑** in an empty box | bring back your last request |
 
-Nudge shows what it heard and gets started. Hold the key again at any time to change your mind. Click the pin to keep its face on screen until you click its cross.
+Bumpling shows what it heard and gets started. Hold the key again at any time to change your mind. Click the pin to keep its face on screen until you click its cross.
 
-<img src="docs/listening.png" width="400" alt="Nudge listening"> <img src="docs/asking.png" width="400" alt="Nudge asking before it presses Send">
+<img src="docs/listening.png" width="400" alt="Bumpling listening"> <img src="docs/asking.png" width="400" alt="Bumpling asking before it presses Send">
 
 In Settings you can pick a different talk key, browser and search engine, see the plan before it starts, hear answers out loud, and move or hide things.
 
@@ -60,7 +60,7 @@ It judges risk by the words on a button, so it can miss one with an unusual labe
 3. **Check.** `InventionGuard` removes anything you didn't say, and `Safety` decides what needs your approval.
 4. **Act.** `MacDriver` finds the real button through the Accessibility API and presses it directly, so your pointer doesn't move. It doesn't use screenshots. `Companion` flies the character there first, so you can see what's about to happen.
 
-`Sources/NudgeCore` holds the logic that can be tested without a Mac app running. `Sources/Nudge` is the app.
+`Sources/BumplingCore` holds the logic that can be tested without a Mac app running. `Sources/Bumpling` is the app.
 
 ## How good is it?
 
@@ -68,8 +68,8 @@ The planner gets 57 of the 60 requests in [`Tests/requests.txt`](Tests/requests.
 
 ```bash
 sh test.sh                                              # unit tests
-.build/debug/Nudge --score Tests/requests.txt           # planner score
-.build/debug/Nudge --do "what's 12 times 7"             # run a request without the interface
+.build/debug/Bumpling --score Tests/requests.txt           # planner score
+.build/debug/Bumpling --do "what's 12 times 7"             # run a request without the interface
 ```
 
 Things that made the biggest difference:
@@ -86,11 +86,11 @@ Things that made the biggest difference:
 
 ## The small print
 
-Nudge is free to use, change and share under the [MIT licence](LICENSE). It comes as it is, without a warranty. It presses real buttons in real apps, so keep an eye on it when something matters.
+Bumpling is free to use, change and share under the [MIT licence](LICENSE). It comes as it is, without a warranty. It presses real buttons in real apps, so keep an eye on it when something matters.
 
 It doesn't collect anything about you. [Privacy](PRIVACY.md) explains what it reads and why.
 
-It's an independent project, inspired by OpenAI's Skydive and [Freefall](https://github.com/walidboulanouar/freefall). It uses none of their code and isn't connected to or endorsed by them, Apple, or the [Nudge](https://github.com/macadmins/nudge) that reminds people to update macOS. Product names belong to their owners.
+It's an independent project, inspired by OpenAI's Skydive and [Freefall](https://github.com/walidboulanouar/freefall). It uses none of their code and isn't connected to or endorsed by them or Apple. Product names belong to their owners.
 
 Its AI comes from Apple, so [Apple's rules for using it](https://developer.apple.com/apple-intelligence/acceptable-use-requirements-for-the-foundation-models-framework/) apply here too.
 

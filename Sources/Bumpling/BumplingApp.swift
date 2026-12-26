@@ -1,7 +1,7 @@
 import AppKit
 
 @main
-enum NudgeApp {
+enum BumplingApp {
     @MainActor
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())

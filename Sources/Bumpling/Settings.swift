@@ -1,5 +1,5 @@
 import Foundation
-import NudgeCore
+import BumplingCore
 import Observation
 import ServiceManagement
 

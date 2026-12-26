@@ -1,6 +1,6 @@
 import AVFoundation
 import AppKit
-import NudgeCore
+import BumplingCore
 import Observation
 
 /// Listens, plans and carries out one request at a time. The interface shows whatever phase this is in.
@@ -223,7 +223,7 @@ final class Agent {
     // MARK: Doing
 
     private func runPlan() async throws {
-        guard AXIsProcessTrusted() else { throw Failure("Nudge needs Accessibility access. Choose Setup in its menu.") }
+        guard AXIsProcessTrusted() else { throw Failure("Bumpling needs Accessibility access. Choose Setup in its menu.") }
         guard var app = TargetApp(NSWorkspace.shared.frontmostApplication) else { throw Failure("No app is open.") }
         phase = .running
         willStart()
@@ -260,7 +260,7 @@ final class Agent {
         switch step.action {
         case .click:
             let control = try await find(step.target, in: app, toType: false)
-            await companion?.nudge(driver.frame(of: control))
+            await companion?.bump(driver.frame(of: control))
             try await askIfNeeded(step, label: control.label)
             try await driver.click(control)
         case .type:
@@ -268,13 +268,13 @@ final class Agent {
                 try await driver.focus(find(step.target, in: app, toType: true))
             }
             try await waitForCursor(in: app)
-            if let field = await driver.focusedField(of: app) { await companion?.nudge(driver.frame(of: field)) }
+            if let field = await driver.focusedField(of: app) { await companion?.bump(driver.frame(of: field)) }
             try await askIfNeeded(step, label: "")
             try await driver.type(step.text, in: app)
         case .key:
             guard let press = KeyPress(step.target) else { throw Failure("I don't know the key \(step.target).") }
             let field = await driver.focusedField(of: app)
-            await companion?.nudge(nil, keys: press.name)
+            await companion?.bump(nil, keys: press.name)
             try await askIfNeeded(step, label: "", inSearch: field.map { Safety.isSearch($0.label) } ?? false)
             try await driver.press(press, in: app)
         case .open, .search:
@@ -285,7 +285,7 @@ final class Agent {
 
     private func checkAllowed(_ app: TargetApp) throws {
         if let blocked = Safety.blockedApp(app.bundleID) {
-            throw Failure("Nudge never controls \(blocked), to keep you safe.")
+            throw Failure("Bumpling never controls \(blocked), to keep you safe.")
         }
         if app.pid == ProcessInfo.processInfo.processIdentifier {
             throw Failure("Click the app you want me to use, then try again.")

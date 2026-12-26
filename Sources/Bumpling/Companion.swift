@@ -1,5 +1,5 @@
 import AppKit
-import NudgeCore
+import BumplingCore
 import Observation
 import SwiftUI
 
@@ -14,7 +14,7 @@ final class CompanionState {
     var isOut = false
 }
 
-/// Flies the character over other apps, so you can see what Nudge is about to press. Clicks pass straight through it.
+/// Flies the character over other apps, so you can see what Bumpling is about to press. Clicks pass straight through it.
 @MainActor
 final class Companion {
     static let size: CGFloat = 84
@@ -51,7 +51,7 @@ final class Companion {
     }
 
     /// Flies to a control and waits until it gets there. `frame` is in Accessibility's coordinates.
-    func nudge(_ frame: CGRect?, keys: String? = nil) async {
+    func bump(_ frame: CGRect?, keys: String? = nil) async {
         guard state.isOut, let screen else { return }
         withAnimation(.snappy(duration: 0.2)) {
             state.keys = keys
@@ -145,7 +145,7 @@ struct CompanionFrame: View {
             .position(point)
     }
 
-    /// From 0 to 1 and back, just after landing: the nudge itself.
+    /// From 0 to 1 and back, just after landing: the bump itself.
     private var bump: Double {
         let moment = (sinceStart - flight.duration) / 0.26
         return flight.duration > 0 && (0...1).contains(moment) ? sin(moment * .pi) : 0

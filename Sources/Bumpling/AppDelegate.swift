@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !SetupView.isComplete { showSetup() } else if agent.settings.staysOpen { rest() }
     }
 
-    /// Opening Nudge again from Finder would otherwise seem to do nothing.
+    /// Opening Bumpling again from Finder would otherwise seem to do nothing.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         SetupView.isComplete ? openToType() : showSetup()
         return false
@@ -71,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard canQuit else { return }
             agent.isWorking ? agent.stop() : close()
         }
-        // Only quits if the first press was meant for Nudge, so double Esc in other apps is safe.
+        // Only quits if the first press was meant for Bumpling, so double Esc in other apps is safe.
         watcher.onDoubleEscape = { [weak self] in if self?.canQuit == true { self?.quit() } }
         watcher.onTakeover = { [weak self] in
             guard let self else { return }
@@ -179,11 +179,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        add("Ask Nudge…", #selector(openToType), to: menu)
+        add("Ask Bumpling…", #selector(openToType), to: menu)
         add("Settings…", #selector(showSettings), to: menu)
         if !SetupView.isComplete { add("Finish Setup…", #selector(showSetup), to: menu) }
         menu.addItem(.separator())
-        add("Quit Nudge", #selector(quit), to: menu)
+        add("Quit Bumpling", #selector(quit), to: menu)
     }
 
     /// The character's face, which macOS colours to suit the menu bar.
@@ -196,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return true
         }
         icon.isTemplate = true
-        icon.accessibilityDescription = "Nudge"
+        icon.accessibilityDescription = "Bumpling"
         return icon
     }()
 
@@ -216,7 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let view = SetupView(
                 talkKey: agent.settings.talkKey.name, onAccessibilityAllowed: { [weak self] in self?.watcher.start() },
                 done: { [weak self] in self?.setupWindow?.close() })
-            setupWindow = window("Nudge Setup", view)
+            setupWindow = window("Bumpling Setup", view)
         }
         present(setupWindow)
     }
@@ -225,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let keys = TalkKeyChooser(
                 pause: { [weak self] in self?.watcher.pauseTalkKey() }, use: { [weak self] in self?.watcher.use($0) ?? false })
-            settingsWindow = window("Nudge Settings", SettingsView(settings: agent.settings, keys: keys))
+            settingsWindow = window("Bumpling Settings", SettingsView(settings: agent.settings, keys: keys))
         }
         present(settingsWindow)
     }

@@ -1,8 +1,8 @@
 #!/bin/sh
-# Makes a signing certificate that exists only on this Mac, so macOS keeps Nudge's permissions when you rebuild it.
-# Run it once. To undo it, delete "Nudge Local Signing" in Keychain Access.
+# Makes a signing certificate that exists only on this Mac, so macOS keeps Bumpling's permissions when you rebuild it.
+# Run it once. To undo it, delete "Bumpling Local Signing" in Keychain Access.
 set -e
-name="Nudge Local Signing"
+name="Bumpling Local Signing"
 if security find-certificate -c "$name" >/dev/null 2>&1; then
     echo "You already have it."
     exit

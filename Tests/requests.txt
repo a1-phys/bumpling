@@ -1,5 +1,5 @@
 # Requests for scoring the planner. The first 40 were used to improve it.
-# Run with: .build/debug/Nudge --score Tests/requests.txt
+# Run with: .build/debug/Bumpling --score Tests/requests.txt
 What's 340 minus 75? => Open Calculator | Press Escape | Type “340-75=”
 Take 19 off 86 => Open Calculator | Press Escape | Type “86-19=”
 Seven bags with 15 sweets each, how many is that? => Open Calculator | Press Escape | Type “7*15=”

@@ -1,6 +1,6 @@
 import Foundation
 import FoundationModels
-import NudgeCore
+import BumplingCore
 
 struct Failure: LocalizedError {
     let errorDescription: String?

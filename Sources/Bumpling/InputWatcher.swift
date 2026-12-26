@@ -1,5 +1,5 @@
 import AppKit
-import NudgeCore
+import BumplingCore
 
 /// Watches for the talk key, Esc, and the person taking over the mouse or keyboard.
 @MainActor
@@ -31,12 +31,12 @@ final class InputWatcher {
                 MainActor.assumeIsolated { self?.handle(event, inOtherApp: true) }
             },
             NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
-                let isForNudge = MainActor.assumeIsolated {
+                let isForBumpling = MainActor.assumeIsolated {
                     guard let self, self.talkKey != nil else { return false }  // Settings is choosing a key
                     self.handle(event, inOtherApp: false)
                     return event.type == .keyDown && event.keyCode == Self.escapeKey
                 }
-                return isForNudge ? nil : event
+                return isForBumpling ? nil : event
             },
         ].compactMap { $0 }
     }

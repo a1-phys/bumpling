@@ -20,7 +20,7 @@ public enum QuickPlanner {
 
     private static func tidy(_ request: String) -> String {
         request
-            .replacing(#/^\s*(hey |ok |okay )?(nudge[, ]+)?((can|could|would) you |please |i want you to )*/#.ignoresCase(), with: "")
+            .replacing(#/^\s*(hey |ok |okay )?(bumpling[, ]+)?((can|could|would) you |please |i want you to )*/#.ignoresCase(), with: "")
             .replacing(#/[\s,]*(please|for me|thanks)?[.!?\s]*$/#.ignoresCase(), with: "")
     }
 

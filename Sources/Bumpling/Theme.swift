@@ -8,7 +8,7 @@ extension Color {
     static let rose = Color(red: 1.0, green: 0.42, blue: 0.72)
 }
 
-/// What Nudge is feeling, which sets its colour and face.
+/// What Bumpling is feeling, which sets its colour and face.
 enum Mood: Equatable {
     case calm, listening, thinking, working, asking, happy, sad
 

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NudgeCore
+@testable import BumplingCore
 
 func click(_ target: String) -> Step { Step(action: .click, target: target, text: "") }
 func key(_ target: String) -> Step { Step(action: .key, target: target, text: "") }

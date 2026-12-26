@@ -1,6 +1,6 @@
 import AppKit
 import ApplicationServices
-import NudgeCore
+import BumplingCore
 
 struct Control {
     let label: String
@@ -24,7 +24,7 @@ struct TargetApp: Sendable {
 
 /// Reads and uses other apps through Accessibility. An actor, so slow apps never freeze the interface.
 actor MacDriver {
-    /// Marks key presses that Nudge makes, so they aren't mistaken for the person taking over.
+    /// Marks key presses that Bumpling makes, so they aren't mistaken for the person taking over.
     static let eventTag: Int64 = 0x4E55_4447
     static let maxElements = 4000
     static let readTimeLimit: TimeInterval = 3

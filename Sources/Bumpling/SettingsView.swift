@@ -1,4 +1,4 @@
-import NudgeCore
+import BumplingCore
 import SwiftUI
 
 struct SettingsView: View {
@@ -40,11 +40,11 @@ struct SettingsView: View {
                 }
             }
             Section("Appearance") {
-                Picker("Show Nudge at the", selection: $settings.place) {
+                Picker("Show Bumpling at the", selection: $settings.place) {
                     ForEach(PanelPlace.allCases) { Text($0.rawValue).tag($0) }
                 }
                 Toggle(isOn: $settings.staysOpen) {
-                    Text("Keep Nudge on screen")
+                    Text("Keep Bumpling on screen")
                     Text("Leaves its face there until you click its cross. It still only listens while you hold the talk key.")
                 }
                 Toggle("Fly to what it's pressing", isOn: Binding { !settings.hidesCharacter } set: { settings.hidesCharacter = !$0 })
@@ -59,7 +59,7 @@ struct SettingsView: View {
             Button("Turn On") { settings.takesSpokenAnswers = true }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("When Nudge asks before something like Send or Delete, you'll be able to answer out loud. It could mishear you, and anyone at your keyboard could do it too.")
+            Text("When Bumpling asks before something like Send or Delete, you'll be able to answer out loud. It could mishear you, and anyone at your keyboard could do it too.")
         }
     }
 
@@ -135,13 +135,13 @@ private struct TalkKeyButton: View {
         }
         heldModifier = nil
         if event.keyCode == 53 { return cancel() }
-        let flags: [(NSEvent.ModifierFlags, NudgeCore.KeyPress.Modifier)] = [
+        let flags: [(NSEvent.ModifierFlags, BumplingCore.KeyPress.Modifier)] = [
             (.control, .control), (.option, .option), (.shift, .shift), (.command, .command),
         ]
         choose(event.keyCode, Set(flags.filter { event.modifierFlags.contains($0.0) }.map(\.1)))
     }
 
-    private func choose(_ code: UInt16, _ modifiers: Set<NudgeCore.KeyPress.Modifier>) {
+    private func choose(_ code: UInt16, _ modifiers: Set<BumplingCore.KeyPress.Modifier>) {
         switch TalkKey.choose(keyCode: code, modifiers: modifiers, character: KeyboardLayout.character(for: code) ?? "") {
         case .unsuitable(let reason):
             problem = reason

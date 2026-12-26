@@ -1,5 +1,5 @@
 import Carbon
-import NudgeCore
+import BumplingCore
 
 /// A shortcut that works in every app, and that other apps don't also receive.
 @MainActor

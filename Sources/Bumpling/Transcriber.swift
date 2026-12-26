@@ -112,7 +112,7 @@ actor Listener {
         onLevel: @escaping @Sendable (Float) -> Void
     ) async throws {
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
-            throw Failure("Nudge can't hear you. Turn on the microphone for Nudge in System Settings.")
+            throw Failure("Bumpling can't hear you. Turn on the microphone for Bumpling in System Settings.")
         }
         guard !isCancelled else { throw CancellationError() }
         let buffers = try startRecording(onLevel: onLevel)

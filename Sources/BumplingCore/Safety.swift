@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Safety {
-    /// Apps Nudge never controls, because one wrong step in them is too costly.
+    /// Apps Bumpling never controls, because one wrong step in them is too costly.
     static let blockedApps: [String: String] = [
         "com.apple.systempreferences": "System Settings",
         "com.apple.keychainaccess": "Keychain Access",
