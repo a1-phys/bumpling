@@ -2,6 +2,8 @@
 
 # Bumpling
 
+[![Tests](https://github.com/a1-phys/bumpling/actions/workflows/tests.yml/badge.svg)](https://github.com/a1-phys/bumpling/actions/workflows/tests.yml)
+
 Hold a key, say what you want, and Bumpling does it on your Mac.
 
 <img src="docs/demo.gif" width="720" alt="Someone asks for a new note. Bumpling's character flies to the New Note button, bumps into it, then types the note.">
