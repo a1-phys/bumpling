@@ -2,6 +2,8 @@
 
 # Nudge
 
+[![Tests](https://github.com/a1-phys/nudge/actions/workflows/tests.yml/badge.svg)](https://github.com/a1-phys/nudge/actions/workflows/tests.yml)
+
 Hold a key, say what you want, and Nudge does it on your Mac.
 
 <img src="docs/demo.gif" width="720" alt="Someone asks for a new note. Nudge's character flies to the New Note button, nudges it, then types the note.">
@@ -36,7 +38,7 @@ Nudge then walks you through the two permissions it needs, Accessibility and Mic
 | **Esc Esc** | quit Nudge completely |
 | **↑** in an empty box | bring back your last request |
 
-Nudge shows what it heard and gets started. Hold the key again at any time to change your mind.
+Nudge shows what it heard and gets started. Hold the key again at any time to change your mind. Click the pin to keep its face on screen until you click its cross.
 
 <img src="docs/listening.png" width="400" alt="Nudge listening"> <img src="docs/asking.png" width="400" alt="Nudge asking before it presses Send">
 
@@ -84,4 +86,14 @@ Things that made the biggest difference:
 - It can only use controls that an app labels. Some apps and websites don't.
 - It works best with short, direct requests. The model is small.
 
-Inspired by OpenAI's Skydive and [Freefall](https://github.com/walidboulanouar/freefall). None of their code is used.
+## The small print
+
+Nudge is free to use, change and share under the [MIT licence](LICENSE). It comes as it is, without a warranty. It presses real buttons in real apps, so keep an eye on it when something matters.
+
+It doesn't collect anything about you. [Privacy](PRIVACY.md) explains what it reads and why.
+
+It's an independent project, inspired by OpenAI's Skydive and [Freefall](https://github.com/walidboulanouar/freefall). It uses none of their code and isn't connected to or endorsed by them, Apple, or the [Nudge](https://github.com/macadmins/nudge) that reminds people to update macOS. Product names belong to their owners.
+
+Its AI comes from Apple, so [Apple's rules for using it](https://developer.apple.com/apple-intelligence/acceptable-use-requirements-for-the-foundation-models-framework/) apply here too.
+
+Want to help? See [Contributing](CONTRIBUTING.md). What's new is in the [Changelog](CHANGELOG.md).
