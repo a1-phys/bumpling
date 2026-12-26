@@ -2,8 +2,6 @@
 
 # Nudge
 
-[![Tests](https://github.com/a1-phys/nudge/actions/workflows/tests.yml/badge.svg)](https://github.com/a1-phys/nudge/actions/workflows/tests.yml)
-
 Hold a key, say what you want, and Nudge does it on your Mac.
 
 <img src="docs/demo.gif" width="720" alt="Someone asks for a new note. Nudge's character flies to the New Note button, nudges it, then types the note.">

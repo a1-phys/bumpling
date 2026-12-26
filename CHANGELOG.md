@@ -6,7 +6,6 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0, anything c
 
 ### Added
 - Keep Nudge on screen between requests, with the pin button or in Settings.
-- Tests run automatically on GitHub.
 - A privacy page and this changelog.
 
 ### Changed
