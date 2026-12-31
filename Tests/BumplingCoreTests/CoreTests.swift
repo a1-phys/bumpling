@@ -51,6 +51,11 @@ func key(_ target: String) -> Step { Step(action: .key, target: target, text: ""
         #expect(Safety.blockedApp("com.apple.Terminal") == "Terminal")
         #expect(Safety.blockedApp("com.apple.Notes") == nil)
     }
+
+    @Test(arguments: ["net.kovidgoyal.kitty", "com.github.wez.wezterm", "org.alacritty", "com.apple.Automator"])
+    func blocksOtherWaysToRunCommands(bundleID: String) {
+        #expect(Safety.blockedApp(bundleID) != nil)
+    }
 }
 
 @Suite struct StepTests {
